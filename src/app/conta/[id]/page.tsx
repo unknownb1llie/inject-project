@@ -45,22 +45,22 @@ async function Showcase({ listing }: { listing: Listing }) {
     );
   }
 
-  const media = listingMedia(attrs, attrs.kind === "valorant" ? await cachedSkinIndex() : {}, SHOWCASE_LIMIT);
+  const valorant = attrs.kind === "valorant";
+  const media = listingMedia(attrs, valorant ? await cachedSkinIndex() : {}, SHOWCASE_LIMIT);
   if (media.length === 0) return <p className="text-mute">O vendedor não listou os itens dessa conta.</p>;
-  const total = attrs.skins;
   return (
     <>
-      <ul className={`grid gap-2 ${attrs.kind === "valorant" ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-3 sm:grid-cols-4"}`}>
+      <ul className={`grid gap-2 ${valorant ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-3 sm:grid-cols-4"}`}>
         {media.map((m, i) => (
           <li key={`${m.src}-${i}`} className="card-inner overflow-hidden p-2">
-            <div className={`relative ${attrs.kind === "valorant" ? "h-20" : "aspect-square overflow-hidden rounded-xl bg-black/25"}`}>
-              <Image src={m.src} alt="" fill sizes="200px" className={attrs.kind === "valorant" ? "object-contain p-1" : "object-cover object-top"} />
+            <div className={`relative ${valorant ? "h-20" : "aspect-square overflow-hidden rounded-xl bg-black/25"}`}>
+              <Image src={m.src} alt="" fill sizes="200px" className={valorant ? "object-contain p-1" : "object-cover object-top"} />
             </div>
             <p className="mt-2 truncate px-1 text-xs text-bone/85">{m.alt}</p>
           </li>
         ))}
       </ul>
-      {total > media.length && <p className="mt-4 text-sm text-mute">E mais {formatCount(total - media.length)} skins na conta.</p>}
+      {attrs.skins > media.length && <p className="mt-4 text-sm text-mute">E mais {formatCount(attrs.skins - media.length)} skins na conta.</p>}
     </>
   );
 }

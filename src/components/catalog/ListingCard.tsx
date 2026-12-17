@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { ArrowIcon } from "@/components/ui/ArrowChip";
 import { formatBRL, GAME_NAME } from "@/lib/format";
 import type { Listing } from "@/server/catalog/queries";
 import type { SkinInfo } from "@/server/catalog/valorant-skins";
@@ -69,9 +70,7 @@ export function ListingCard({ listing, skinIndex = {} }: { listing: Listing; ski
             <p className="text-2xl font-semibold tracking-[-0.03em] tabular-nums">{formatBRL(listing.priceCents)}</p>
           </div>
           <span aria-hidden className="grid size-10 place-items-center rounded-full bg-white/[0.06] text-bone transition-colors duration-200 group-hover:bg-pink group-hover:text-white">
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-              <path d="M3 8h9m0 0L8 4m4 4-4 4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
+            <ArrowIcon />
           </span>
         </div>
       </div>

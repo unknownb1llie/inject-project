@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { safeNext } from "@/lib/safe-next";
-import type { SearchParams } from "@/lib/catalog-filters";
+import { firstParam, type SearchParams } from "@/lib/catalog-filters";
 
 type Props = {
   title: string;
@@ -15,8 +15,7 @@ type Props = {
 };
 
 async function WithNext({ searchParams, render }: { searchParams: Promise<SearchParams>; render: (next: string) => ReactNode }) {
-  const raw = (await searchParams).next;
-  return render(safeNext(Array.isArray(raw) ? raw[0] : raw));
+  return render(safeNext(firstParam((await searchParams).next)));
 }
 
 export function AuthShell({ title, lead, switchText, switchLabel, switchHref, searchParams, form }: Props) {

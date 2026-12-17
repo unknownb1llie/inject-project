@@ -2,6 +2,7 @@ import Image from "next/image";
 import { connection } from "next/server";
 import Link from "next/link";
 import { listingMedia } from "@/components/catalog/listing-media";
+import { ArrowIcon } from "@/components/ui/ArrowChip";
 import { formatBRL, formatCount, GAME_NAME, GAMES, type GameSlug } from "@/lib/format";
 import { cachedGameStats, cachedListings, cachedSkinIndex } from "@/server/catalog/cached";
 
@@ -25,6 +26,7 @@ export async function GamePortals() {
       {GAMES.map((game, i) => {
         const art = pages[i].items.flatMap((l) => listingMedia(l.attrs, skinIndex, 2)).slice(0, game === "steam" ? 4 : 6);
         const s = stats[game];
+        const valorant = game === "valorant";
         return (
           <Link key={game} href={`/${game}`} className="group card relative flex flex-col p-2 transition-transform duration-300 ease-snap hover:-translate-y-1">
             <div className="stage relative h-60 overflow-hidden">
@@ -37,10 +39,10 @@ export async function GamePortals() {
                   ))}
                 </div>
               ) : (
-                <div className={`absolute inset-0 grid gap-2 p-4 ${game === "valorant" ? "grid-cols-2 content-center" : "grid-cols-3 content-center"}`}>
+                <div className={`absolute inset-0 grid content-center gap-2 p-4 ${valorant ? "grid-cols-2" : "grid-cols-3"}`}>
                   {art.map((m, k) => (
-                    <div key={`${m.src}-${k}`} className={`relative ${game === "valorant" ? "h-16" : "aspect-square overflow-hidden rounded-xl bg-black/20"}`} style={game === "valorant" ? { transform: `rotate(${k % 2 ? 5 : -7}deg)` } : undefined}>
-                      <Image src={m.src} alt="" fill sizes="160px" className={game === "valorant" ? "object-contain drop-shadow-[0_8px_12px_rgb(0_0_0/0.5)]" : "object-cover object-top"} />
+                    <div key={`${m.src}-${k}`} className={`relative ${valorant ? "h-16" : "aspect-square overflow-hidden rounded-xl bg-black/20"}`} style={valorant ? { transform: `rotate(${k % 2 ? 5 : -7}deg)` } : undefined}>
+                      <Image src={m.src} alt="" fill sizes="160px" className={valorant ? "object-contain drop-shadow-[0_8px_12px_rgb(0_0_0/0.5)]" : "object-cover object-top"} />
                     </div>
                   ))}
                 </div>
@@ -63,9 +65,7 @@ export async function GamePortals() {
                 </p>
               </div>
               <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-full bg-white/[0.06] transition-colors group-hover:bg-pink group-hover:text-white">
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                  <path d="M3 8h9m0 0L8 4m4 4-4 4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
+                <ArrowIcon />
               </span>
             </div>
           </Link>

@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useState, useTransition, type ReactNode } from "react";
 import { buttonClass } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/CopyButton";
 import { FINAL_STATUSES, ORDER_STATUS, TONE_CLASS, type OrderStatus } from "@/lib/order-status";
@@ -59,7 +59,7 @@ function useOrderStatus(orderId: string, initial: OrderStatus) {
   return { status, offline };
 }
 
-function Panel({ title, children }: { title: string; children: React.ReactNode }) {
+function Panel({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="grid place-items-center gap-4 px-4 py-14 text-center">
       <p className="text-2xl font-semibold">{title}</p>

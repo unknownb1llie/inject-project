@@ -10,6 +10,11 @@ type Mode = "sign-in" | "sign-up";
 const inputClass =
   "h-12 w-full rounded-2xl bg-black/25 px-4 text-[15px] text-bone shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08)] outline-none transition-shadow placeholder:text-mute/60 focus:shadow-[inset_0_0_0_1.5px_var(--color-pink)]";
 
+function submitLabel(signUp: boolean, pending: boolean): string {
+  if (signUp) return pending ? "Criando sua conta…" : "Criar conta";
+  return pending ? "Entrando…" : "Entrar";
+}
+
 export function AuthForm({ mode, next, action }: { mode: Mode; next: string; action: (prev: AuthFormState, data: FormData) => Promise<AuthFormState> }) {
   const [state, formAction, pending] = useActionState(action, { error: null });
   const signUp = mode === "sign-up";
@@ -42,7 +47,7 @@ export function AuthForm({ mode, next, action }: { mode: Mode; next: string; act
         {state.error}
       </p>
       <button type="submit" disabled={pending} className={buttonClass("primary", "lg", "group w-full justify-between")}>
-        {pending ? (signUp ? "Criando sua conta…" : "Entrando…") : signUp ? "Criar conta" : "Entrar"}
+        {submitLabel(signUp, pending)}
         <ArrowChip />
       </button>
     </form>

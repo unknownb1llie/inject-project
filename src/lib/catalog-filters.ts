@@ -4,7 +4,10 @@ import type { GameSlug } from "./format";
 
 export type SearchParams = Record<string, string | string[] | undefined>;
 
-const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
+export function firstParam(value: string | string[] | undefined): string | undefined {
+  return Array.isArray(value) ? value[0] : value;
+}
+
 const positiveInt = (max: number) => z.coerce.number().int().min(1).max(max).optional().catch(undefined);
 
 const schema = z.object({
@@ -20,7 +23,7 @@ const schema = z.object({
 
 /** Catalog filters from the URL. Bad values fall back to "no filter" instead of erroring: links get shared and edited by hand. */
 export function parseListingFilters(game: GameSlug, params: SearchParams): ListingFilters {
-  const raw = Object.fromEntries(Object.keys(schema.shape).map((k) => [k, first(params[k])]));
+  const raw = Object.fromEntries(Object.keys(schema.shape).map((k) => [k, firstParam(params[k])]));
   const p = schema.parse(raw);
   const filters: ListingFilters = { sort: p.sort, page: p.page };
   if (p.min) filters.minPriceCents = p.min * 100;
@@ -36,7 +39,7 @@ export function parseListingFilters(game: GameSlug, params: SearchParams): Listi
 export function filterHref(path: string, current: SearchParams, change: Record<string, string | null>): string {
   const params = new URLSearchParams();
   for (const [k, v] of Object.entries(current)) {
-    const value = first(v);
+    const value = firstParam(v);
     if (value !== undefined && !(k === "page" && !("page" in change))) params.set(k, value);
   }
   for (const [k, v] of Object.entries(change)) {

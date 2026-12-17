@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { filterHref, type SearchParams } from "@/lib/catalog-filters";
+import { filterHref, firstParam, type SearchParams } from "@/lib/catalog-filters";
 import type { GameSlug } from "@/lib/format";
 
 type Option = { label: string; value: string | null };
@@ -43,16 +43,15 @@ function groupsFor(game: GameSlug, regions: string[]): Group[] {
   }
 }
 
-const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? null;
-
 export function FilterBar({ game, params, regions }: { game: GameSlug; params: SearchParams; regions: string[] }) {
   const path = `/${game}`;
   const groups = groupsFor(game, regions);
-  const active = groups.some((g) => g.key !== "sort" && first(params[g.key]) !== null);
+  const sort = firstParam(params.sort);
+  const active = groups.some((g) => g.key !== "sort" && firstParam(params[g.key]) !== undefined);
   return (
     <div className="card p-2">
       {groups.map((group) => {
-        const current = first(params[group.key]);
+        const current = firstParam(params[group.key]) ?? null;
         return (
           <div key={group.key} role="group" aria-label={group.label} className="flex flex-wrap gap-1.5 px-3 py-3 [&+&]:border-t [&+&]:border-white/[0.05]">
             <span className="mb-1 w-full text-sm text-mute">{group.label}</span>
@@ -75,7 +74,7 @@ export function FilterBar({ game, params, regions }: { game: GameSlug; params: S
       })}
       {active && (
         <div className="border-t border-white/[0.05] px-3 py-3">
-          <Link href={filterHref(path, {}, params.sort ? { sort: first(params.sort) } : {})} scroll={false} className="text-sm text-pink-soft hover:underline">
+          <Link href={filterHref(path, {}, sort ? { sort } : {})} scroll={false} className="text-sm text-pink-soft hover:underline">
             Limpar filtros
           </Link>
         </div>
