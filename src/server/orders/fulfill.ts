@@ -2,6 +2,8 @@ import { eq } from "drizzle-orm";
 import { AscentError } from "@/server/ascent/client";
 import { encrypt } from "@/server/crypto";
 import { listings, orderCredentials, orders } from "@/server/db/schema";
+import { mapItem } from "@/server/lzt/mappers";
+import { coversCost } from "@/server/pricing";
 import type { OrderDeps } from "./deps";
 import { transition } from "./status";
 
@@ -15,9 +17,11 @@ export async function fulfillOrder(deps: OrderDeps, orderId: string): Promise<vo
   if (!(await transition(db, orderId, ["paid"], "purchasing", deps.now()))) return;
 
   const [order] = await db.select().from(orders).where(eq(orders.id, orderId));
+  let costCents = order.costCents;
+  let repriced = false;
 
   for (let attempt = 1; attempt <= deps.maxBuyAttempts; attempt++) {
-    const result = await deps.lzt.fastBuy(order.listingId, order.costCents / 100);
+    const result = await deps.lzt.fastBuy(order.listingId, costCents / 100);
 
     if (result.kind === "ok") {
       const creds: DeliveredCredentials = { login: result.login, password: result.password, ...(result.email ? { email: result.email } : {}) };
@@ -42,6 +46,17 @@ export async function fulfillOrder(deps: OrderDeps, orderId: string): Promise<vo
       return;
     }
 
+    // The BRL cost follows the exchange rate while the PIX is open: buy at the new cost once if the margin holds.
+    if (result.kind === "price_changed" && !repriced) {
+      repriced = true;
+      const newCost = await currentCost(deps, order);
+      if (newCost !== null && coversCost(order.priceCents, newCost, deps.pricing.margins[order.game])) {
+        costCents = newCost;
+        await db.update(orders).set({ costCents, updatedAt: deps.now() }).where(eq(orders.id, orderId));
+        continue;
+      }
+    }
+
     // sold, price_changed, no_balance: nothing was bought, give the money back.
     if (result.kind === "no_balance") console.error("[fulfill] LZT balance too low — top up", { orderId, listingId: order.listingId });
     await db.update(listings).set({ available: false }).where(eq(listings.itemId, order.listingId));
@@ -52,6 +67,18 @@ export async function fulfillOrder(deps: OrderDeps, orderId: string): Promise<vo
 
   console.error("[fulfill] LZT kept asking to retry — needs attention", { orderId, listingId: order.listingId });
   await transition(db, orderId, ["purchasing"], "needs_attention", deps.now(), { failureReason: "lzt_retry_exhausted" });
+}
+
+/** The live LZT cost of the order's account, or null when it can no longer be bought. */
+async function currentCost(deps: OrderDeps, order: typeof orders.$inferSelect): Promise<number | null> {
+  try {
+    const item = await deps.lzt.getItem(order.listingId);
+    const fresh = item ? mapItem(order.game, item, { margin: deps.pricing.margins[order.game], maxPriceCents: deps.pricing.maxPriceCents }) : null;
+    return fresh?.costCents ?? null;
+  } catch (error) {
+    console.error("[fulfill] LZT price recheck failed", { orderId: order.id, error });
+    return null;
+  }
 }
 
 /** Refunds the full charge of an order in `refunding`. Safe to call repeatedly (idempotency key). */

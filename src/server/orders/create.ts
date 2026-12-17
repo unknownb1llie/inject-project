@@ -1,13 +1,15 @@
-import { and, count, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { getListing } from "@/server/catalog/queries";
 import { listings, orders } from "@/server/db/schema";
 import { mapItem } from "@/server/lzt/mappers";
+import { coversCost } from "@/server/pricing";
 import { isUniqueViolation, type OrderDeps } from "./deps";
 import { transition } from "./status";
 
 export type CreateOrderResult =
   | { ok: true; orderId: string }
-  | { ok: false; reason: "not_found" | "unavailable" | "listing_reserved" | "price_changed" | "too_many_pending" | "try_again" | "payment_unavailable" };
+  | { ok: false; reason: "price_changed"; newPriceCents: number }
+  | { ok: false; reason: "not_found" | "unavailable" | "listing_reserved" | "try_again" | "payment_unavailable" };
 
 const MAX_PENDING_PER_USER = 3;
 const GAME_LABEL = { valorant: "Valorant", steam: "Steam", fortnite: "Fortnite" } as const;
@@ -18,12 +20,6 @@ export async function createOrder(deps: OrderDeps, userId: string, listingId: nu
   if (!listing) return { ok: false, reason: "not_found" };
   if (!listing.available) return { ok: false, reason: "unavailable" };
   if (!listing.purchasable) return { ok: false, reason: "listing_reserved" };
-
-  const [{ pending }] = await db
-    .select({ pending: count() })
-    .from(orders)
-    .where(and(eq(orders.userId, userId), eq(orders.status, "pending_payment")));
-  if (pending >= MAX_PENDING_PER_USER) return { ok: false, reason: "too_many_pending" };
 
   // Re-check against LZT right before charging: the server is the source of truth for price.
   let item;
@@ -38,16 +34,22 @@ export async function createOrder(deps: OrderDeps, userId: string, listingId: nu
     await db.update(listings).set({ available: false }).where(eq(listings.itemId, listingId));
     return { ok: false, reason: "unavailable" };
   }
-  if (fresh.priceCents !== listing.priceCents || fresh.costCents !== listing.costCents) {
+  // Exchange-rate drift is absorbed: the buyer pays what they saw while the margin still holds.
+  if (!coversCost(listing.priceCents, fresh.costCents, deps.pricing.margins[listing.game])) {
     await db.update(listings).set({ costCents: fresh.costCents, priceCents: fresh.priceCents, attrs: fresh.attrs }).where(eq(listings.itemId, listingId));
-    return { ok: false, reason: "price_changed" };
+    return { ok: false, reason: "price_changed", newPriceCents: fresh.priceCents };
   }
+  if (fresh.costCents !== listing.costCents) {
+    await db.update(listings).set({ costCents: fresh.costCents }).where(eq(listings.itemId, listingId));
+  }
+
+  await releaseOldestPending(deps, userId);
 
   let orderId: string;
   try {
     const [row] = await db
       .insert(orders)
-      .values({ userId, listingId, game: listing.game, title: listing.title, priceCents: listing.priceCents, costCents: listing.costCents })
+      .values({ userId, listingId, game: listing.game, title: listing.title, priceCents: listing.priceCents, costCents: fresh.costCents })
       .returning({ id: orders.id });
     orderId = row.id;
   } catch (error) {
@@ -70,5 +72,21 @@ export async function createOrder(deps: OrderDeps, userId: string, listingId: nu
     console.error("[orders] PIX charge creation failed", { orderId, error });
     await transition(db, orderId, ["pending_payment"], "canceled", deps.now(), { failureReason: "charge_creation_failed" });
     return { ok: false, reason: "payment_unavailable" };
+  }
+}
+
+/**
+ * Each open PIX holds an account for 15 minutes, so one buyer may hold at most MAX_PENDING_PER_USER.
+ * Instead of refusing a new purchase, the oldest open orders give way. Paying one of them later is
+ * still honoured by markPaid, or refunded if someone else bought the account meanwhile.
+ */
+async function releaseOldestPending(deps: OrderDeps, userId: string): Promise<void> {
+  const pending = await deps.db
+    .select({ id: orders.id })
+    .from(orders)
+    .where(and(eq(orders.userId, userId), eq(orders.status, "pending_payment")))
+    .orderBy(asc(orders.createdAt));
+  for (const order of pending.slice(0, Math.max(0, pending.length - MAX_PENDING_PER_USER + 1))) {
+    await transition(deps.db, order.id, ["pending_payment"], "canceled", deps.now(), { failureReason: "replaced_by_newer_order" });
   }
 }

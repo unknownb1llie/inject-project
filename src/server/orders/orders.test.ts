@@ -49,10 +49,25 @@ describe("createOrder", () => {
   it("refuses and reprices when the LZT price went up", async () => {
     const deps = testDeps();
     deps.lzt.items.set(1, lztItem(1, 60));
-    expect(await createOrder(deps, "user_a", 1)).toEqual({ ok: false, reason: "price_changed" });
+    expect(await createOrder(deps, "user_a", 1)).toEqual({ ok: false, reason: "price_changed", newPriceCents: 7890 });
     const [listing] = await db().select().from(listings).where(eq(listings.itemId, 1));
     expect(listing.costCents).toBe(6000);
     expect(listing.priceCents).toBe(7890);
+  });
+
+  it("charges the advertised price when the LZT cost only drifted with the exchange rate", async () => {
+    const deps = testDeps();
+    deps.lzt.items.set(1, lztItem(1, 52.4));
+    const { orderId, chargeId } = await placeOrder(deps);
+    expect(await orderRow(orderId)).toMatchObject({ priceCents: 6590, costCents: 5240 });
+    expect(deps.ascent.charges.get(chargeId)).toMatchObject({ amountCents: 6590 });
+  });
+
+  it("charges the advertised price when the LZT cost went down", async () => {
+    const deps = testDeps();
+    deps.lzt.items.set(1, lztItem(1, 48));
+    const { orderId } = await placeOrder(deps);
+    expect(await orderRow(orderId)).toMatchObject({ priceCents: 6590, costCents: 4800 });
   });
 
   it("marks the listing unavailable when LZT no longer sells it", async () => {
@@ -63,11 +78,17 @@ describe("createOrder", () => {
     expect(listing.available).toBe(false);
   });
 
-  it("caps open PIX charges per user at 3", async () => {
+  it("keeps at most 3 open PIX per user by canceling the oldest one, releasing its account", async () => {
     const deps = testDeps();
     for (const id of [10, 11, 12, 13]) await createTestListing(id, { costCents: 5000, priceCents: 6590 });
-    for (const id of [10, 11, 12]) expect((await createOrder(deps, "user_a", id)).ok).toBe(true);
-    expect(await createOrder(deps, "user_a", 13)).toEqual({ ok: false, reason: "too_many_pending" });
+    const first = await createOrder(deps, "user_a", 10);
+    for (const id of [11, 12]) expect((await createOrder(deps, "user_a", id)).ok).toBe(true);
+
+    expect((await createOrder(deps, "user_a", 13)).ok).toBe(true);
+
+    if (!first.ok) throw new Error("first order failed");
+    expect(await orderRow(first.orderId)).toMatchObject({ status: "canceled", failureReason: "replaced_by_newer_order" });
+    expect((await createOrder(deps, "user_b", 10)).ok).toBe(true);
   });
 
   it("releases the listing when the charge cannot be created", async () => {
@@ -115,6 +136,30 @@ describe("handleAscentEvent + fulfillOrder", () => {
     await fulfillOrder(deps, orderId);
     expect(deps.ascent.refunds).toEqual([{ chargeId, orderId }]);
     expect(await orderRow(orderId)).toMatchObject({ status: "refunded", failureReason: expect.stringContaining("sold") });
+  });
+
+  it("rebuys at the new LZT cost when it changed after payment but still leaves margin", async () => {
+    const deps = testDeps();
+    const { orderId, chargeId } = await placeOrder(deps);
+    deps.lzt.buyScript.push({ kind: "price_changed", message: "The price of the item has changed" });
+    deps.lzt.items.set(1, lztItem(1, 53.1));
+    await handleAscentEvent(deps, event("charge.paid", chargeId));
+    await fulfillOrder(deps, orderId);
+    expect(deps.lzt.buyPrices).toEqual([50, 53.1]);
+    expect(deps.ascent.refunds).toHaveLength(0);
+    expect(await orderRow(orderId)).toMatchObject({ status: "delivered", costCents: 5310 });
+  });
+
+  it("refunds when the LZT cost rose past the margin after payment", async () => {
+    const deps = testDeps();
+    const { orderId, chargeId } = await placeOrder(deps);
+    deps.lzt.buyScript.push({ kind: "price_changed", message: "The price of the item has changed" });
+    deps.lzt.items.set(1, lztItem(1, 60));
+    await handleAscentEvent(deps, event("charge.paid", chargeId));
+    await fulfillOrder(deps, orderId);
+    expect(deps.lzt.buys).toHaveLength(1);
+    expect(deps.ascent.refunds).toEqual([{ chargeId, orderId }]);
+    expect(await orderRow(orderId)).toMatchObject({ status: "refunded" });
   });
 
   it("retries retry_request and parks the order for review when retries run out, without refunding", async () => {

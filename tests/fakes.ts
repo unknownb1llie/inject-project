@@ -10,11 +10,12 @@ export function lztItem(itemId: number, priceBrl = 50, overrides: Record<string,
   return lztItemSchema.parse({ ...valorant[0], item_id: itemId, price: priceBrl, item_origin: "personal", item_state: "active", price_currency: "brl", ...overrides });
 }
 
-export type FakeLzt = LztClient & { buys: number[]; items: Map<number, LztItem | null>; buyScript: FastBuyResult[] };
+export type FakeLzt = LztClient & { buys: number[]; buyPrices: number[]; items: Map<number, LztItem | null>; buyScript: FastBuyResult[] };
 
 export function fakeLzt(): FakeLzt {
   const fake: FakeLzt = {
     buys: [],
+    buyPrices: [],
     items: new Map(),
     buyScript: [],
     async search() {
@@ -24,8 +25,9 @@ export function fakeLzt(): FakeLzt {
       const item = fake.items.get(itemId);
       return item === undefined ? lztItem(itemId) : item;
     },
-    async fastBuy(itemId) {
+    async fastBuy(itemId, price) {
       fake.buys.push(itemId);
+      fake.buyPrices.push(price);
       return fake.buyScript.shift() ?? { kind: "ok", login: `login_${itemId}`, password: `pw_${itemId}` };
     },
   };

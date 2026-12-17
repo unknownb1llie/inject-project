@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyMargin, isSellable, toCents } from "./pricing";
+import { applyMargin, coversCost, isSellable, toCents } from "./pricing";
 
 describe("toCents", () => {
   it("rounds a decimal BRL price to integer cents", () => {
@@ -38,5 +38,17 @@ describe("isSellable", () => {
 
   it("rejects non-positive prices", () => {
     expect(isSellable(0, 100000)).toBe(false);
+  });
+});
+
+describe("coversCost", () => {
+  it("accepts a price that keeps at least half of the margin over the cost", () => {
+    // 30% margin → at least 15% over cost: 5000 * 1.15 = 5750.
+    expect(coversCost(5750, 5000, 0.3)).toBe(true);
+    expect(coversCost(6590, 5600, 0.3)).toBe(true);
+  });
+  it("refuses a price that would eat most of the margin or lose money", () => {
+    expect(coversCost(5749, 5000, 0.3)).toBe(false);
+    expect(coversCost(6590, 6000, 0.3)).toBe(false);
   });
 });
