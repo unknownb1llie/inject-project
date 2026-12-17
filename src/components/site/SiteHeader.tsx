@@ -12,7 +12,9 @@ export function SiteHeader() {
           <Image src="/brand/butterfly.png" alt="" width={28} height={21} priority />
           <span className="text-[17px] font-semibold tracking-[-0.03em]">Inject</span>
         </Link>
-        <NavLinks />
+        <Suspense fallback={<div className="mx-auto hidden md:block" />}>
+          <NavLinks />
+        </Suspense>
         <div className="ml-auto flex items-center gap-1.5">
           <Suspense fallback={<span className="h-10 w-28 rounded-full bg-white/[0.04]" aria-hidden />}>
             <HeaderAccount />
