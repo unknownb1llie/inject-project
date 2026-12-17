@@ -3,15 +3,17 @@ import { signOutAction } from "@/app/(auth)/actions";
 import { buttonClass } from "@/components/ui/button";
 import { getSessionUser } from "@/server/auth";
 
+const quiet = buttonClass("quiet", "sm", "h-9 px-3 text-[15px]");
+
 export async function HeaderAccount() {
   const user = await getSessionUser();
   if (!user) {
     return (
       <>
-        <Link href="/entrar" className={buttonClass("quiet", "sm", "hidden px-3 text-[15px] sm:inline-flex")}>
+        <Link href="/entrar" className={quiet}>
           Entrar
         </Link>
-        <Link href="/criar-conta" className={buttonClass("primary", "sm", "h-11 px-5")}>
+        <Link href="/criar-conta" className={buttonClass("primary", "sm")}>
           Criar conta
         </Link>
       </>
@@ -20,11 +22,11 @@ export async function HeaderAccount() {
   return (
     <>
       <form action={signOutAction} className="hidden sm:block">
-        <button type="submit" className={buttonClass("quiet", "sm", "px-3 text-[15px]")}>
+        <button type="submit" className={quiet}>
           Sair
         </button>
       </form>
-      <Link href="/painel" className={buttonClass("primary", "sm", "h-11 px-5")}>
+      <Link href="/painel" className={buttonClass("primary", "sm")}>
         Meus pedidos
       </Link>
     </>
