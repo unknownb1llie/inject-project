@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildSkinIndex } from "./valorant-skins";
+import { buildSkinIndex, fetchSkinIndex } from "./valorant-skins";
 
 const payload = {
   status: 200,
@@ -21,5 +21,21 @@ describe("buildSkinIndex", () => {
 
   it("keeps skins without any icon, with a null icon", () => {
     expect(buildSkinIndex(payload).get("c")).toEqual({ name: "Standard Classic", icon: null });
+  });
+});
+
+describe("fetchSkinIndex", () => {
+  const respond = (body: unknown, status = 200): typeof fetch => async () => new Response(JSON.stringify(body), { status });
+
+  it("returns the index on success", async () => {
+    expect((await fetchSkinIndex(respond(payload)))["a"]?.name).toBe("Reaver Vandal");
+  });
+
+  it("throws on an HTTP error so a failure is never cached as an empty index", async () => {
+    await expect(fetchSkinIndex(respond({}, 503))).rejects.toThrow(/503/);
+  });
+
+  it("throws on an unexpected payload", async () => {
+    await expect(fetchSkinIndex(respond({ data: "nope" }))).rejects.toThrow();
   });
 });

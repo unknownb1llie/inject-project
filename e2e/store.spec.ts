@@ -32,6 +32,10 @@ test("buying without a session asks to sign in first", async ({ page }) => {
 });
 
 test("sign up, buy with PIX, get the login in the dashboard", async ({ page }) => {
+  const hydrationErrors: string[] = [];
+  page.on("console", (msg) => {
+    if (msg.type() === "error" && /hydrat|Minified React error #(418|423|425)/i.test(msg.text())) hydrationErrors.push(msg.text());
+  });
   await signUp(page);
   await expect(page).toHaveURL(/\/painel$/);
   await expect(page.getByText("Você ainda não comprou nenhuma conta.")).toBeVisible();
@@ -44,6 +48,7 @@ test("sign up, buy with PIX, get the login in the dashboard", async ({ page }) =
   await expect(page).toHaveURL(/\/checkout\/[0-9a-f-]{36}$/);
   await expect(page.getByRole("status")).toHaveText("Aguardando PIX");
   await expect(page.getByLabel("PIX copia e cola")).toHaveValue(/PIX-DEV/);
+  expect(hydrationErrors).toEqual([]);
 
   await page.getByRole("button", { name: "Simular pagamento (modo de teste)" }).click();
   await expect(page.getByRole("status")).toHaveText("Entregue", { timeout: 45_000 });

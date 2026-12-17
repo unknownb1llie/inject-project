@@ -3,7 +3,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { db } from "@/server/db/client";
 import type { Game } from "@/server/db/schema";
 import { getGameStats, listLatest, listListings, listRegions, type ListingFilters } from "./queries";
-import { buildSkinIndex, type SkinInfo } from "./valorant-skins";
+import { fetchSkinIndex, type SkinInfo } from "./valorant-skins";
 
 /** Expires under 5 minutes, so it is never prerendered at build time (no DB needed to build). */
 const catalogLife = { stale: 30, revalidate: 60, expire: 240 };
@@ -36,14 +36,17 @@ export async function cachedRegions(game: Game) {
   return listRegions(db(), game);
 }
 
-/** Valorant skin names and icons from valorant-api.com, keyed by skin uuid. Empty on failure. */
-export async function cachedSkinIndex(): Promise<Record<string, SkinInfo>> {
+async function storedSkinIndex(): Promise<Record<string, SkinInfo>> {
   "use cache";
   cacheLife("days");
+  cacheTag("valorant-skins");
+  return fetchSkinIndex();
+}
+
+/** Valorant skin names and icons keyed by skin uuid. Failures are not cached: the next request retries. */
+export async function cachedSkinIndex(): Promise<Record<string, SkinInfo>> {
   try {
-    const res = await fetch("https://valorant-api.com/v1/weapons/skins?language=pt-BR", { signal: AbortSignal.timeout(15_000) });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    return Object.fromEntries(buildSkinIndex(await res.json()));
+    return await storedSkinIndex();
   } catch (error) {
     console.error("[catalog] valorant skin index unavailable", { error });
     return {};

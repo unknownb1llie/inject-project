@@ -21,12 +21,15 @@ type Props = {
 };
 
 function useCountdown(expiresAt: string | null) {
-  const [now, setNow] = useState(() => Date.now());
+  // Starts empty so server and client render the same markup; the clock only runs after mount.
+  const [now, setNow] = useState<number | null>(null);
   useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 1000);
+    const tick = () => setNow(Date.now());
+    tick();
+    const t = setInterval(tick, 1000);
     return () => clearInterval(t);
   }, []);
-  if (!expiresAt) return null;
+  if (!expiresAt || now === null) return null;
   const left = Math.max(0, Math.floor((new Date(expiresAt).getTime() - now) / 1000));
   return `${String(Math.floor(left / 60)).padStart(2, "0")}:${String(left % 60).padStart(2, "0")}`;
 }
@@ -143,7 +146,7 @@ export function CheckoutStatus({ orderId, game, initialStatus, pixCopyPaste, pix
 
         {(status === "expired" || status === "canceled") && (
           <Panel title="O PIX expirou">
-            <p className="max-w-sm text-mute">Nenhum valor foi cobrado. Se a conta ainda estiver no estoque, gere um PIX novo.</p>
+            <p className="max-w-sm text-mute">Se você não pagou, nada foi cobrado: gere um PIX novo se a conta ainda estiver no estoque. Se pagou em cima da hora, aguarde nesta página: entregamos a conta ou devolvemos o PIX.</p>
             <Link href={`/${game}`} className={buttonClass("secondary", "md")}>
               Voltar ao catálogo
             </Link>

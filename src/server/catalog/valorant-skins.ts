@@ -22,3 +22,12 @@ export function buildSkinIndex(payload: unknown): Map<string, SkinInfo> {
   }
   return index;
 }
+
+const SKINS_URL = "https://valorant-api.com/v1/weapons/skins?language=pt-BR";
+
+/** Downloads and indexes the skin catalog. Throws on any failure so callers never cache a broken result. */
+export async function fetchSkinIndex(doFetch: typeof fetch = fetch): Promise<Record<string, SkinInfo>> {
+  const res = await doFetch(SKINS_URL, { signal: AbortSignal.timeout(15_000) });
+  if (!res.ok) throw new Error(`valorant-api HTTP ${res.status}`);
+  return Object.fromEntries(buildSkinIndex(await res.json()));
+}

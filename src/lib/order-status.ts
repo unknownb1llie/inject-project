@@ -23,5 +23,5 @@ export const TONE_CLASS: Record<StatusTone, string> = {
   alert: "bg-warn/15 text-warn",
 };
 
-/** Statuses after which the checkout page stops polling. */
-export const FINAL_STATUSES: ReadonlySet<OrderStatus> = new Set(["delivered", "expired", "canceled", "refunded", "needs_attention"]);
+/** Statuses after which the checkout page stops polling. Expired/canceled are not final: a late PIX still gets paid or refunded. */
+export const FINAL_STATUSES: ReadonlySet<OrderStatus> = new Set(["delivered", "refunded", "needs_attention"]);

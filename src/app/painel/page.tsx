@@ -40,7 +40,7 @@ function OrderCard({ order }: { order: OrderView }) {
         {(order.status === "paid" || order.status === "purchasing") && <p className="px-1 py-2 text-sm text-mute">Pagamento confirmado. A conta aparece aqui em instantes.</p>}
         {order.status === "needs_attention" && <p className="px-1 py-2 text-sm text-mute">Estamos resolvendo: ou entregamos a conta ou devolvemos o PIX.</p>}
         {(order.status === "refunding" || order.status === "refunded") && <p className="px-1 py-2 text-sm text-mute">A conta saiu do mercado antes da compra. O PIX volta para você.</p>}
-        {(order.status === "expired" || order.status === "canceled") && <p className="px-1 py-2 text-sm text-mute">Nenhum valor foi cobrado.</p>}
+        {(order.status === "expired" || order.status === "canceled") && <p className="px-1 py-2 text-sm text-mute">PIX não confirmado a tempo. Se você pagou em cima da hora, o pedido atualiza sozinho: entregamos a conta ou devolvemos o PIX.</p>}
       </div>
     </article>
   );
