@@ -5,13 +5,18 @@ import Link from "next/link";
 import { useEffect, useState, useTransition, type ReactNode } from "react";
 import { buttonClass } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/CopyButton";
-import { FINAL_STATUSES, ORDER_STATUS, TONE_CLASS, type OrderStatus } from "@/lib/order-status";
+import { CredentialReveal } from "@/app/painel/CredentialReveal";
+import { FINAL_STATUSES, ORDER_STATUS, statusLabel, TONE_CLASS, type OrderStatus } from "@/lib/order-status";
+import type { OrderKind } from "@/server/db/schema";
 import { simulatePaymentAction } from "./actions";
 
 const POLL_MS = 4000;
 
 type Props = {
   orderId: string;
+  kind: OrderKind;
+  /** Bought without an account: the login is shown here, since there is no panel to send them to. */
+  guest: boolean;
   game: string;
   initialStatus: OrderStatus;
   pixCopyPaste: string | null;
@@ -71,7 +76,7 @@ function Panel({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-export function CheckoutStatus({ orderId, game, initialStatus, pixCopyPaste, pixQr, expiresAt, canSimulate }: Props) {
+export function CheckoutStatus({ orderId, kind, guest, game, initialStatus, pixCopyPaste, pixQr, expiresAt, canSimulate }: Props) {
   const { status, offline } = useOrderStatus(orderId, initialStatus);
   const countdown = useCountdown(expiresAt);
   const [simulating, startSimulate] = useTransition();
@@ -82,7 +87,7 @@ export function CheckoutStatus({ orderId, game, initialStatus, pixCopyPaste, pix
       <div className="flex items-center justify-between px-4 py-3">
         <p className="text-sm text-mute">Status do pedido</p>
         <span className={`rounded-full px-3 py-1 text-sm font-medium ${TONE_CLASS[meta.tone]}`} role="status">
-          {meta.label}
+          {statusLabel(status, kind)}
         </span>
       </div>
 
@@ -128,19 +133,40 @@ export function CheckoutStatus({ orderId, game, initialStatus, pixCopyPaste, pix
           </div>
         )}
 
-        {(status === "paid" || status === "purchasing") && (
+        {kind === "gift_card" && status === "paid" && (
+          <Panel title="Pagamento confirmado">
+            <p className="max-w-sm text-mute">Vamos colocar os VP na conta Riot que você informou. Avisamos por email quando entrarem.</p>
+          </Panel>
+        )}
+
+        {kind === "gift_card" && status === "delivered" && (
+          <Panel title="VP enviados">
+            <p className="max-w-sm text-mute">Os VP já foram enviados para a sua conta Riot.</p>
+          </Panel>
+        )}
+
+        {kind === "account" && (status === "paid" || status === "purchasing") && (
           <Panel title="Pagamento confirmado">
             <span aria-hidden className="size-10 animate-spin rounded-full border-2 border-pink/25 border-t-pink" />
             <p className="max-w-sm text-mute">Estamos comprando a conta no mercado. Leva alguns segundos; não precisa ficar nesta página.</p>
           </Panel>
         )}
 
-        {status === "delivered" && (
+        {kind === "account" && status === "delivered" && (
           <Panel title="Conta entregue">
-            <p className="max-w-sm text-mute">O login e a senha já estão no seu painel.</p>
-            <Link href={`/painel#pedido-${orderId}`} className={buttonClass("primary", "md")}>
-              Ver login e senha
-            </Link>
+            {guest ? (
+              <div className="w-full max-w-md text-left">
+                <p className="mb-4 text-center text-mute">Guarde estes dados: sem cadastro, eles ficam só neste navegador.</p>
+                <CredentialReveal orderId={orderId} />
+              </div>
+            ) : (
+              <>
+                <p className="max-w-sm text-mute">O login e a senha já estão no seu painel.</p>
+                <Link href={`/painel#pedido-${orderId}`} className={buttonClass("primary", "md")}>
+                  Ver login e senha
+                </Link>
+              </>
+            )}
           </Panel>
         )}
 

@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { FilterBar } from "@/components/catalog/FilterBar";
 import { ListingCard, ListingGridSkeleton } from "@/components/catalog/ListingCard";
+import { ValorantTabs } from "@/components/catalog/ValorantTabs";
 import { buttonClass } from "@/components/ui/button";
 import { filterHref, parseListingFilters, type SearchParams } from "@/lib/catalog-filters";
 import { formatBRL, formatCount, GAME_NAME, GAMES, parseGame, type GameSlug } from "@/lib/format";
@@ -56,6 +57,11 @@ async function GameHeader({ params }: Pick<Props, "params">) {
         <p className="mt-3 max-w-xl text-lg text-mute">{INTRO[game]}</p>
       </div>
       <StockLine game={game} />
+      {game === "valorant" && (
+        <div className="w-full">
+          <ValorantTabs active="contas" />
+        </div>
+      )}
     </header>
   );
 }

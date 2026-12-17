@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { buttonClass } from "@/components/ui/button";
 import { formatBRL, GAME_NAME } from "@/lib/format";
-import { ORDER_STATUS, TONE_CLASS } from "@/lib/order-status";
+import { ORDER_STATUS, statusLabel, TONE_CLASS } from "@/lib/order-status";
 import { requireUser } from "@/server/auth";
 import { db } from "@/server/db/client";
 import { listOrdersForUser, type OrderView } from "@/server/orders/queries";
@@ -20,8 +20,8 @@ function OrderCard({ order }: { order: OrderView }) {
       <div className="card-inner grid gap-4 p-4 sm:grid-cols-[1fr_auto] sm:items-start">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-full bg-white/[0.06] px-3 py-1 text-xs font-medium">{GAME_NAME[order.game]}</span>
-            <span className={`rounded-full px-3 py-1 text-xs font-medium ${TONE_CLASS[meta.tone]}`}>{meta.label}</span>
+            <span className="rounded-full bg-white/[0.06] px-3 py-1 text-xs font-medium">{order.kind === "gift_card" ? "Valorant Points" : GAME_NAME[order.game]}</span>
+            <span className={`rounded-full px-3 py-1 text-xs font-medium ${TONE_CLASS[meta.tone]}`}>{statusLabel(order.status, order.kind)}</span>
           </div>
           <h2 className="mt-3 line-clamp-2 font-medium leading-snug">{order.title}</h2>
           <p className="mt-1 text-sm text-mute">
@@ -31,13 +31,15 @@ function OrderCard({ order }: { order: OrderView }) {
         <p className="text-2xl font-semibold tracking-[-0.03em] tabular-nums sm:text-right">{formatBRL(order.priceCents)}</p>
       </div>
       <div className="px-3 pb-2 pt-3">
-        {order.status === "delivered" && <CredentialReveal orderId={order.id} />}
+        {order.kind === "account" && order.status === "delivered" && <CredentialReveal orderId={order.id} />}
+        {order.kind === "gift_card" && order.status === "paid" && <p className="px-1 py-2 text-sm text-mute">Pagamento confirmado. Os VP chegam na sua conta Riot.</p>}
+        {order.kind === "gift_card" && order.status === "delivered" && <p className="px-1 py-2 text-sm text-mute">VP enviados para a sua conta Riot.</p>}
         {order.status === "pending_payment" && (
           <Link href={`/checkout/${order.id}`} className={buttonClass("primary", "md", "w-full")}>
             Pagar com PIX
           </Link>
         )}
-        {(order.status === "paid" || order.status === "purchasing") && <p className="px-1 py-2 text-sm text-mute">Pagamento confirmado. A conta aparece aqui em instantes.</p>}
+        {order.kind === "account" && (order.status === "paid" || order.status === "purchasing") && <p className="px-1 py-2 text-sm text-mute">Pagamento confirmado. A conta aparece aqui em instantes.</p>}
         {order.status === "needs_attention" && <p className="px-1 py-2 text-sm text-mute">Estamos resolvendo: ou entregamos a conta ou devolvemos o PIX.</p>}
         {(order.status === "refunding" || order.status === "refunded") && <p className="px-1 py-2 text-sm text-mute">A conta saiu do mercado antes da compra. O PIX volta para você.</p>}
         {(order.status === "expired" || order.status === "canceled") && <p className="px-1 py-2 text-sm text-mute">PIX não confirmado a tempo. Se você pagou em cima da hora, o pedido atualiza sozinho: entregamos a conta ou devolvemos o PIX.</p>}

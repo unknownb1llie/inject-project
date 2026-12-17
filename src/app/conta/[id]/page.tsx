@@ -7,6 +7,7 @@ import { listingBadge, listingFacts } from "@/components/catalog/listing-facts";
 import { listingMedia } from "@/components/catalog/listing-media";
 import { buttonClass } from "@/components/ui/button";
 import { formatBRL, formatCount, GAME_NAME } from "@/lib/format";
+import { getSessionUser } from "@/server/auth";
 import { getListing, type Listing } from "@/server/catalog/queries";
 import { db } from "@/server/db/client";
 import { BuyButton } from "./BuyButton";
@@ -70,7 +71,7 @@ async function ListingDetail({ params }: Props) {
   const { id } = await params;
   const itemId = Number(id);
   if (!Number.isSafeInteger(itemId) || itemId <= 0) notFound();
-  const listing = await getListing(db(), itemId);
+  const [listing, user] = await Promise.all([getListing(db(), itemId), getSessionUser()]);
   if (!listing) notFound();
 
   const facts = listingFacts(listing.attrs);
@@ -119,7 +120,7 @@ async function ListingDetail({ params }: Props) {
           <p className="text-4xl font-semibold tracking-[-0.04em] tabular-nums">{formatBRL(listing.priceCents)}</p>
         </div>
         {listing.purchasable ? (
-          <BuyButton listingId={listing.itemId} />
+          <BuyButton listingId={listing.itemId} signedIn={user !== null} />
         ) : (
           <div className="card-inner space-y-3 p-4">
             <p className="font-medium">{listing.available ? "Alguém está pagando por essa conta agora." : "Essa conta já foi vendida."}</p>

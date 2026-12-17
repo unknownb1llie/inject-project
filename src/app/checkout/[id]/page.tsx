@@ -5,7 +5,8 @@ import { formatBRL, GAME_NAME } from "@/lib/format";
 import { serverEnv } from "@/lib/env";
 import { requireUser } from "@/server/auth";
 import { db } from "@/server/db/client";
-import { getOrderForUser } from "@/server/orders/queries";
+import { readOrderAccess } from "@/server/order-access";
+import { getOrder } from "@/server/orders/queries";
 import { CheckoutStatus } from "./CheckoutStatus";
 
 export const metadata: Metadata = { title: "Pagamento", robots: { index: false } };
@@ -14,14 +15,20 @@ type Props = { params: Promise<{ id: string }> };
 
 async function Checkout({ params }: Props) {
   const { id } = await params;
-  const user = await requireUser(`/checkout/${id}`);
-  const order = await getOrderForUser(db(), user.id, id);
-  if (!order) notFound();
+  const access = await readOrderAccess(id);
+  const order = await getOrder(db(), access, id);
+  if (!order) {
+    // Signed out with no guest cookie: maybe it is their order and the session expired.
+    if (!access.userId && !access.token) await requireUser(`/checkout/${id}`);
+    notFound();
+  }
 
   return (
     <div className="grid gap-3 lg:grid-cols-[1fr_360px] lg:items-start">
       <CheckoutStatus
         orderId={order.id}
+        kind={order.kind}
+        guest={access.token !== null}
         game={order.game}
         initialStatus={order.status}
         pixCopyPaste={order.pixCopyPaste}
@@ -32,7 +39,7 @@ async function Checkout({ params }: Props) {
       <aside className="card space-y-4 p-5">
         <p className="text-sm text-mute">Resumo</p>
         <div>
-          <span className="rounded-full bg-white/[0.06] px-3 py-1 text-xs font-medium">{GAME_NAME[order.game]}</span>
+          <span className="rounded-full bg-white/[0.06] px-3 py-1 text-xs font-medium">{order.kind === "gift_card" ? "Valorant Points" : GAME_NAME[order.game]}</span>
           <p className="mt-3 line-clamp-3 font-medium leading-snug">{order.title}</p>
         </div>
         <div className="flex items-end justify-between border-t border-white/[0.06] pt-4">

@@ -3,11 +3,12 @@
 import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { requireUser } from "@/server/auth";
+import { resolveBuyer, type GuestFields } from "@/server/buyer";
 import { orderDeps } from "@/server/deps";
+import { rememberOrderAccess } from "@/server/order-access";
 import { createOrder, type CreateOrderResult } from "@/server/orders/create";
 
-export type BuyState = { error: string | null; newPriceCents?: number };
+export type BuyState = { error: string | null; field?: "name" | "email"; values?: GuestFields; newPriceCents?: number };
 
 type FailureReason = Exclude<Extract<CreateOrderResult, { ok: false }>["reason"], "price_changed">;
 
@@ -24,15 +25,17 @@ const listingIdSchema = z.coerce.number().int().positive().max(Number.MAX_SAFE_I
 export async function buyAction(_prev: BuyState, formData: FormData): Promise<BuyState> {
   const parsed = listingIdSchema.safeParse(formData.get("listingId"));
   if (!parsed.success) return { error: "Conta inválida." };
-  const user = await requireUser(`/conta/${parsed.data}`);
+  const buyer = await resolveBuyer(formData);
+  if (!buyer.ok) return { error: buyer.error, field: buyer.field, values: buyer.values };
 
-  const result = await createOrder(orderDeps(), user.id, parsed.data);
+  const result = await createOrder(orderDeps(), buyer.buyer, parsed.data);
   if (!result.ok && result.reason === "price_changed") {
     // Refresh the page so the price shown above matches the one the next click will charge.
     updateTag("catalog");
-    return { error: null, newPriceCents: result.newPriceCents };
+    return { error: null, newPriceCents: result.newPriceCents, values: "guest" in buyer.buyer ? buyer.buyer.guest : undefined };
   }
   if (!result.ok) return { error: MESSAGES[result.reason] };
+  if (result.accessToken) await rememberOrderAccess(result.orderId, result.accessToken);
   // The reserved account must leave the cached catalog now, not when the cache ages out.
   updateTag("catalog");
   redirect(`/checkout/${result.orderId}`);
