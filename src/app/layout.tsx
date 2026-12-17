@@ -4,15 +4,42 @@ import { Suspense } from "react";
 import { RecentSales } from "@/components/site/RecentSales";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { SiteHeader } from "@/components/site/SiteHeader";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { absoluteUrl, COMPANY, SITE_NAME, SITE_URL } from "@/lib/seo";
 import "./globals.css";
 
 const geist = Geist({ variable: "--font-geist", subsets: ["latin"], display: "swap" });
 
+const DESCRIPTION =
+  "Compre contas de Valorant, Steam e Fortnite e Valorant Points no PIX. Contas conferidas antes da venda, login entregue na hora e suporte no WhatsApp.";
+
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
-  title: { default: "Inject — contas de Valorant, Steam e Fortnite", template: "%s · Inject" },
-  description: "Contas de Valorant, Steam e Fortnite com entrega automática. Pague no PIX e receba login e senha no seu painel.",
-  openGraph: { siteName: "Inject", locale: "pt_BR", type: "website" },
+  metadataBase: new URL(SITE_URL),
+  title: { default: "Inject: contas de Valorant, Steam e Fortnite no PIX", template: "%s · Inject" },
+  description: DESCRIPTION,
+  applicationName: SITE_NAME,
+  category: "games",
+  openGraph: { siteName: SITE_NAME, locale: "pt_BR", type: "website", description: DESCRIPTION },
+  twitter: { card: "summary_large_image" },
+  robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 } },
+  formatDetection: { telephone: false },
+};
+
+const ORGANIZATION = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": absoluteUrl("/#organization"),
+      name: SITE_NAME,
+      legalName: COMPANY.legalName,
+      taxID: COMPANY.cnpj,
+      url: absoluteUrl("/"),
+      logo: absoluteUrl("/brand/mark.png"),
+      contactPoint: { "@type": "ContactPoint", telephone: COMPANY.phone, contactType: "customer support", availableLanguage: "Portuguese", areaServed: "BR" },
+    },
+    { "@type": "WebSite", "@id": absoluteUrl("/#website"), name: SITE_NAME, url: absoluteUrl("/"), inLanguage: "pt-BR", publisher: { "@id": absoluteUrl("/#organization") } },
+  ],
 };
 
 export const viewport: Viewport = { themeColor: "#131313" };
@@ -29,6 +56,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           {children}
         </main>
         <SiteFooter />
+        <JsonLd data={ORGANIZATION} />
         <Suspense>
           <RecentSales />
         </Suspense>

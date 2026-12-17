@@ -4,7 +4,7 @@ import { signUpAction } from "../actions";
 import { AuthForm } from "../AuthForm";
 import { AuthShell } from "../AuthShell";
 
-export const metadata: Metadata = { title: "Criar conta" };
+export const metadata: Metadata = { title: "Criar conta", robots: { index: false, follow: true } };
 
 export default function SignUpPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   return (

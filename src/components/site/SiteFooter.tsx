@@ -1,10 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import { GAME_NAME, GAMES } from "@/lib/format";
+import { COMPANY } from "@/lib/seo";
 
 const linkClass = "w-fit text-[15px] text-bone/85 transition-colors hover:text-pink-soft";
-const SUPPORT_WHATSAPP = "https://wa.me/5511986063429";
-const SUPPORT_PHONE = "tel:+5511986063429";
 
 export function SiteFooter() {
   return (
@@ -43,16 +42,16 @@ export function SiteFooter() {
           </nav>
           <div className="flex flex-col gap-3">
             <p className="text-sm text-mute">Suporte</p>
-            <a href={SUPPORT_WHATSAPP} target="_blank" rel="noopener noreferrer" className={linkClass}>
-              WhatsApp (11) 98606-3429
+            <a href={COMPANY.whatsapp} target="_blank" rel="noopener noreferrer" className={linkClass}>
+              WhatsApp {COMPANY.phoneDisplay}
             </a>
-            <a href={SUPPORT_PHONE} className={linkClass}>
+            <a href={`tel:${COMPANY.phone.replaceAll("-", "")}`} className={linkClass}>
               Ligar para o suporte
             </a>
           </div>
         </div>
         <div className="flex flex-col gap-2 px-6 py-4 text-sm text-mute sm:flex-row sm:items-center sm:justify-between sm:px-8">
-          <p>© 2026 INJECT PRO LTDA · CNPJ 62.823.544/0001-00</p>
+          <p>© 2026 {COMPANY.legalName} · CNPJ {COMPANY.cnpj}</p>
           <p>Não somos afiliados à Riot Games, Valve ou Epic Games.</p>
         </div>
       </div>

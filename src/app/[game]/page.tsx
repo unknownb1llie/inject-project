@@ -6,8 +6,10 @@ import { Suspense } from "react";
 import { FilterBar } from "@/components/catalog/FilterBar";
 import { ListingCard, ListingGridSkeleton } from "@/components/catalog/ListingCard";
 import { ValorantTabs } from "@/components/catalog/ValorantTabs";
+import { JsonLd } from "@/components/seo/JsonLd";
 import { buttonClass } from "@/components/ui/button";
 import { filterHref, parseListingFilters, type SearchParams } from "@/lib/catalog-filters";
+import { absoluteUrl, pageOpenGraph } from "@/lib/seo";
 import { formatBRL, formatCount, GAME_NAME, GAMES, parseGame, type GameSlug } from "@/lib/format";
 import { cachedAgentIndex, cachedGameStats, cachedListings, cachedRegions, cachedSkinIndex } from "@/server/catalog/cached";
 
@@ -26,7 +28,36 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const game = parseGame((await params).game);
   if (!game) return {};
-  return { title: `Contas de ${GAME_NAME[game]}`, description: INTRO[game] };
+  const { title, description } = SEO[game];
+  // Filters live in the query string: every filtered view points back to the plain catalog.
+  const path = `/${game}`;
+  return { title, description, alternates: { canonical: path }, openGraph: pageOpenGraph({ title, description, path }) };
+}
+
+const SEO: Record<GameSlug, { title: string; description: string }> = {
+  valorant: {
+    title: "Comprar conta de Valorant com skins e facas",
+    description: "Contas de Valorant com skins, facas e agentes liberados. Filtre por região e rank, pague no PIX e receba o login na hora.",
+  },
+  steam: {
+    title: "Comprar conta Steam com jogos e CS2 Prime",
+    description: "Contas Steam com bibliotecas de jogos, CS2 com Premier e horas registradas. Pague no PIX e receba o login na hora.",
+  },
+  fortnite: {
+    title: "Comprar conta de Fortnite com skins raras",
+    description: "Contas de Fortnite com skins raras de temporadas antigas, V-Bucks e passes. Pague no PIX e receba o login na hora.",
+  },
+};
+
+function breadcrumbs(game: GameSlug) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Inject", item: absoluteUrl("/") },
+      { "@type": "ListItem", position: 2, name: `Contas de ${GAME_NAME[game]}`, item: absoluteUrl(`/${game}`) },
+    ],
+  };
 }
 
 async function StockLine({ game }: { game: GameSlug }) {
@@ -52,8 +83,9 @@ async function GameHeader({ params }: Pick<Props, "params">) {
   const game = await gameFrom(params);
   return (
     <header className="mb-8 flex flex-wrap items-end justify-between gap-x-10 gap-y-4 px-2">
+      <JsonLd data={breadcrumbs(game)} />
       <div>
-        <h1 className="text-[clamp(2.6rem,6vw,4.6rem)] font-semibold leading-[0.95]">{GAME_NAME[game]}</h1>
+        <h1 className="text-[clamp(2.6rem,6vw,4.6rem)] font-semibold leading-[0.95]">Contas de {GAME_NAME[game]}</h1>
         <p className="mt-3 max-w-xl text-lg text-mute">{INTRO[game]}</p>
       </div>
       <StockLine game={game} />

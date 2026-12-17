@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ListingGridSkeleton } from "@/components/catalog/ListingCard";
@@ -7,6 +8,8 @@ import { HowItWorks } from "@/components/home/HowItWorks";
 import { LatestDrops } from "@/components/home/LatestDrops";
 import { ArrowChip } from "@/components/ui/ArrowChip";
 import { buttonClass } from "@/components/ui/button";
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 export default function HomePage() {
   return (

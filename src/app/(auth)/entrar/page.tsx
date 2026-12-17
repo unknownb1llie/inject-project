@@ -4,7 +4,7 @@ import { signInAction } from "../actions";
 import { AuthForm } from "../AuthForm";
 import { AuthShell } from "../AuthShell";
 
-export const metadata: Metadata = { title: "Entrar" };
+export const metadata: Metadata = { title: "Entrar", robots: { index: false, follow: true } };
 
 export default function SignInPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   return (

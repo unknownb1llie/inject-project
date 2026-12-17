@@ -13,7 +13,8 @@ import { db } from "@/server/db/client";
 import { BuyButton } from "./BuyButton";
 import { featuredAgentPortrait, ValorantShowcase } from "./ValorantShowcase";
 
-export const metadata: Metadata = { title: "Conta" };
+// Accounts sell within hours: keep them out of the index and let crawlers follow through to the catalogs.
+export const metadata: Metadata = { title: "Conta à venda", robots: { index: false, follow: true } };
 
 type Props = { params: Promise<{ id: string }> };
 
