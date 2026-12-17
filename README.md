@@ -1,36 +1,53 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Inject
 
-## Getting Started
+Loja de contas de Valorant, Steam e Fortnite. O catálogo vem do LZT Market, o pagamento é PIX pela Ascent e a entrega é automática: quando o PIX cai, a conta é comprada no LZT e o login aparece criptografado no painel do cliente.
 
-First, run the development server:
+Stack: Next.js 16 (App Router, Cache Components), React 19, TypeScript, Tailwind 4, PostgreSQL + Drizzle, Better Auth, Three.js + GSAP, Vitest, Playwright.
+
+## Rodando local
 
 ```bash
+npm install
+cp .env.example .env.local   # preencha os valores
+npm run db:start             # Postgres do projeto em .pgdata, porta 5433
+npm run db:migrate
+npm run sync                 # puxa o catálogo (LZT real ou fixtures)
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Com `ASCENT_FAKE=true` nenhum PIX real é criado e nenhuma conta é comprada de verdade: o checkout mostra um botão "Simular pagamento" que percorre o mesmo caminho do webhook real, e a compra no LZT roda em modo de simulação.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Verificação
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm run typecheck
+npm run lint
+npm test             # unit + integração, banco de teste real (TEST_DATABASE_URL)
+npm run test:e2e     # build de produção na porta 3100, desktop e mobile
+```
 
-## Learn More
+Os testes e o e2e usam `TEST_DATABASE_URL`, que é limpo a cada execução. Não rode os dois ao mesmo tempo.
 
-To learn more about Next.js, take a look at the following resources:
+## Como o dinheiro anda
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+1. `createOrder` confere a conta no LZT (ainda à venda, mesmo preço), reserva o anúncio e cria a cobrança na Ascent com `Idempotency-Key`. Valores sempre em centavos e calculados no servidor.
+2. `POST /api/webhooks/ascent` verifica a assinatura HMAC (`Ascent-Signature`, tolerância de 5 min), grava o id do evento (reenvio não paga duas vezes) e responde na hora; a compra no LZT roda depois da resposta.
+3. Se a conta sumir ou mudar de preço no caminho, o PIX é devolvido automaticamente. Falhas inesperadas ficam como `needs_attention`.
+4. `POST /api/cron/sync` (Bearer `CRON_SECRET`) sincroniza o catálogo e varre pedidos travados.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Deploy na Railway
 
-## Deploy on Vercel
+1. Crie um projeto com um serviço **PostgreSQL** e um serviço a partir deste repositório. O `railway.json` já define build, migração antes de cada deploy (`npm run db:migrate`) e start.
+2. No serviço do app, configure as variáveis do `.env.example`:
+   - `DATABASE_URL=${{Postgres.DATABASE_URL}}`
+   - `NEXT_PUBLIC_SITE_URL` e `BETTER_AUTH_URL` com o domínio final (https://…)
+   - `ASCENT_FAKE=false`, `ASCENT_API_KEY` (`asc_live_…`) e `ASCENT_WEBHOOK_SECRET`
+   - `LZT_USE_FIXTURES=false`, `LZT_API_TOKEN` e `LZT_BALANCE_ID`
+   - `BETTER_AUTH_SECRET`, `CREDENTIALS_KEY` e `CRON_SECRET` novos (não reutilize os de dev)
+3. Na Ascent, cadastre o webhook `https://SEU_DOMINIO/api/webhooks/ascent` com os eventos `charge.paid`, `charge.expired`, `charge.canceled`, `refund.completed` e `refund.failed`.
+4. Crie um serviço de cron na Railway (a cada 5 minutos) que rode:
+   ```bash
+   curl -fsS -X POST "https://SEU_DOMINIO/api/cron/sync" -H "Authorization: Bearer $CRON_SECRET"
+   ```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+O build não acessa o banco, então funciona sem a rede privada da Railway.

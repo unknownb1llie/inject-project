@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -28,6 +29,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 async function StockLine({ game }: { game: GameSlug }) {
+  // Catalog data is request-time: it changes every few minutes and the build has no database.
+  await connection();
   const stats = (await cachedGameStats())[game];
   if (stats.count === 0) return <p className="text-mute">Estoque atualizando.</p>;
   return (

@@ -1,5 +1,6 @@
 "use server";
 
+import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireUser } from "@/server/auth";
@@ -29,5 +30,7 @@ export async function buyAction(_prev: BuyState, formData: FormData): Promise<Bu
 
   const result = await createOrder(orderDeps(), user.id, parsed.data);
   if (!result.ok) return { error: MESSAGES[result.reason] };
+  // The reserved account must leave the cached catalog now, not when the cache ages out.
+  updateTag("catalog");
   redirect(`/checkout/${result.orderId}`);
 }

@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { connection } from "next/server";
 import Link from "next/link";
 import { listingMedia } from "@/components/catalog/listing-media";
 import { formatBRL, formatCount, GAME_NAME, GAMES, type GameSlug } from "@/lib/format";
@@ -11,6 +12,8 @@ const BLURB: Record<GameSlug, string> = {
 };
 
 export async function GamePortals() {
+  // Catalog data is request-time: it changes every few minutes and the build has no database.
+  await connection();
   const [stats, skinIndex, ...pages] = await Promise.all([
     cachedGameStats(),
     cachedSkinIndex(),
