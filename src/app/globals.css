@@ -1,26 +1,84 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  --color-ink: #131313;
+  --color-card: #1a1a1a;
+  --color-card-2: #212121;
+  --color-line: #2a2a2a;
+  --color-bone: #f4f2f0;
+  --color-mute: #96969c;
+  --color-pink: #ff0a8c;
+  --color-pink-soft: #ff5cb0;
+  --color-pink-deep: #6e0040;
+  --color-ok: #34d399;
+  --color-warn: #fbbf24;
+
+  --font-sans: var(--font-geist);
+
+  --radius-card: 28px;
+  --radius-inner: 18px;
+
+  --ease-snap: cubic-bezier(0.2, 0.9, 0.1, 1);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  html {
+    color-scheme: dark;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    background: var(--color-ink);
+    color: var(--color-bone);
+    font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+    text-rendering: optimizeLegibility;
+  }
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+  }
+  ::selection {
+    background: var(--color-pink);
+    color: #fff;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-pink);
+    outline-offset: 3px;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* Surfaces */
+@utility card {
+  border-radius: var(--radius-card);
+  background: var(--color-card);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06);
+}
+@utility card-inner {
+  border-radius: var(--radius-inner);
+  background: var(--color-card-2);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.05);
+}
+/* Pink stage used behind art and mockups. */
+@utility stage {
+  border-radius: var(--radius-inner);
+  background:
+    radial-gradient(120% 90% at 80% 0%, rgb(255 92 176 / 0.55), transparent 55%),
+    radial-gradient(90% 80% at 0% 100%, rgb(110 0 64 / 0.9), transparent 60%),
+    linear-gradient(160deg, #3a0624, #1a0711 70%);
+}
+@utility glow-pink {
+  box-shadow:
+    0 0 0 1px rgb(255 10 140 / 0.45),
+    0 10px 40px -10px rgb(255 10 140 / 0.65);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { createTestListing, createTestUser, resetTestDb } from "../../../tests/db";
 import { db } from "@/server/db/client";
 import { orders } from "@/server/db/schema";
-import { getListing, listListings } from "./queries";
+import { getGameStats, getListing, listLatest, listListings } from "./queries";
 
 describe("catalog queries", () => {
   beforeEach(async () => {
@@ -40,5 +40,25 @@ describe("catalog queries", () => {
     expect(await getListing(db(), 1)).toMatchObject({ itemId: 1, purchasable: true });
     expect(await getListing(db(), 3)).toMatchObject({ itemId: 3, purchasable: false });
     expect(await getListing(db(), 404)).toBeNull();
+  });
+
+  it("summarises each game with count and cheapest price, ignoring reserved and unavailable", async () => {
+    await db().insert(orders).values({ userId: "user_a", listingId: 2, game: "valorant", title: "x", priceCents: 2990, costCents: 2000 });
+    expect(await getGameStats(db())).toEqual({
+      valorant: { count: 1, fromCents: 9990 },
+      steam: { count: 1, fromCents: 5990 },
+      fortnite: { count: 0, fromCents: null },
+    });
+  });
+
+  it("lists the latest purchasable listings across games", async () => {
+    const latest = await listLatest(db(), 10);
+    expect(latest.map((l) => l.itemId).sort()).toEqual([1, 2, 4]);
+  });
+
+  it("interleaves games so one busy game does not fill the shelf", async () => {
+    for (const id of [10, 11, 12, 13]) await createTestListing(id, { game: "fortnite" });
+    const latest = await listLatest(db(), 3);
+    expect(new Set(latest.map((l) => l.game))).toEqual(new Set(["valorant", "steam", "fortnite"]));
   });
 });

@@ -1,3 +1,4 @@
+import { revalidateTag } from "next/cache";
 import { serverEnv } from "@/lib/env";
 import { runFullSync } from "@/server/catalog/run-sync";
 import { isAuthorizedCron } from "@/server/cron-auth";
@@ -14,5 +15,6 @@ export async function POST(request: Request): Promise<Response> {
   }
   const sweep = await sweepStuckOrders(orderDeps());
   const sync = await runFullSync({ db: db(), lzt: lztClient() }, env);
+  revalidateTag("catalog", { expire: 0 });
   return Response.json({ sweep, sync });
 }

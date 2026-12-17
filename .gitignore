@@ -20,3 +20,6 @@ next-env.d.ts
 
 # postgres local do projeto
 /.pgdata
+
+# agent scratch
+/.superpowers

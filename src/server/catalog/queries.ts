@@ -73,3 +73,33 @@ export async function listRegions(db: Db, game: Game): Promise<string[]> {
     .where(and(eq(listings.game, game), eq(listings.available, true)));
   return rows.map((r) => r.region).filter(Boolean).sort();
 }
+
+export type GameStats = Record<Game, { count: number; fromCents: number | null }>;
+
+export async function getGameStats(db: Db): Promise<GameStats> {
+  const rows = await db
+    .select({ game: listings.game, count: sql<number>`count(*)::int`, fromCents: sql<number | null>`min(${listings.priceCents})::int` })
+    .from(listings)
+    .where(and(eq(listings.available, true), notReserved(db)))
+    .groupBy(listings.game);
+  const stats: GameStats = { valorant: { count: 0, fromCents: null }, steam: { count: 0, fromCents: null }, fortnite: { count: 0, fromCents: null } };
+  for (const row of rows) stats[row.game] = { count: row.count, fromCents: row.fromCents };
+  return stats;
+}
+
+/** Newest purchasable listings, taken round-robin per game so one busy game does not fill the shelf. */
+export async function listLatest(db: Db, limit: number): Promise<Listing[]> {
+  const rank = sql<number>`row_number() over (partition by ${listings.game} order by ${listings.syncedAt} desc, ${listings.itemId} desc)`.as("rank");
+  const ranked = db
+    .select({ itemId: listings.itemId, rank })
+    .from(listings)
+    .where(and(eq(listings.available, true), notReserved(db)))
+    .as("ranked");
+  const rows = await db
+    .select({ listing: listings })
+    .from(ranked)
+    .innerJoin(listings, eq(listings.itemId, ranked.itemId))
+    .orderBy(asc(ranked.rank), asc(listings.game))
+    .limit(limit);
+  return rows.map((r) => r.listing);
+}

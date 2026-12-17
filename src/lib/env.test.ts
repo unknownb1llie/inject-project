@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { parseServerEnv } from "./env";
 
-const complete = {
+function without(source: Record<string, string>, ...keys: string[]): Record<string, string> {
+  const copy = { ...source };
+  for (const key of keys) delete copy[key];
+  return copy;
+}
+
+const complete: Record<string, string> = {
   NEXT_PUBLIC_SITE_URL: "http://localhost:3000",
   DATABASE_URL: "postgresql://u:p@localhost:5433/inject",
   BETTER_AUTH_URL: "http://localhost:3000",
@@ -40,8 +46,7 @@ describe("parseServerEnv", () => {
   });
 
   it("names every missing required key in the error", () => {
-    const { DATABASE_URL: _db, ASCENT_WEBHOOK_SECRET: _wh, ...partial } = complete;
-    expect(() => parseServerEnv(partial)).toThrow(/DATABASE_URL[\s\S]*ASCENT_WEBHOOK_SECRET|ASCENT_WEBHOOK_SECRET[\s\S]*DATABASE_URL/);
+    expect(() => parseServerEnv(without(complete, "DATABASE_URL", "ASCENT_WEBHOOK_SECRET"))).toThrow(/DATABASE_URL[\s\S]*ASCENT_WEBHOOK_SECRET|ASCENT_WEBHOOK_SECRET[\s\S]*DATABASE_URL/);
   });
 
   it("rejects a CREDENTIALS_KEY that is not 32 bytes", () => {
@@ -54,7 +59,6 @@ describe("parseServerEnv", () => {
   });
 
   it("does not require the LZT token when fixtures are on", () => {
-    const { LZT_API_TOKEN: _t, ...rest } = complete;
-    expect(() => parseServerEnv({ ...rest, LZT_USE_FIXTURES: "true" })).not.toThrow();
+    expect(() => parseServerEnv({ ...without(complete, "LZT_API_TOKEN"), LZT_USE_FIXTURES: "true" })).not.toThrow();
   });
 });
