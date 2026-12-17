@@ -1,0 +1,12 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "regions": ["yul1"],
+  "buildCommand": "if [ \"$VERCEL_ENV\" = \"production\" ]; then npm run db:migrate; fi && npm run build",
+  "schedules": {
+    "sync-and-sweep": {
+      "schedule": "*/15 * * * *",
+      "path": "/api/cron/sync",
+      "requestMethod": "POST"
+    }
+  }
+}

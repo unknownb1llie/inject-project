@@ -35,19 +35,14 @@ Os testes e o e2e usam `TEST_DATABASE_URL`, que é limpo a cada execução. Não
 3. Se a conta sumir ou mudar de preço no caminho, o PIX é devolvido automaticamente. Falhas inesperadas ficam como `needs_attention`.
 4. `POST /api/cron/sync` (Bearer `CRON_SECRET`) sincroniza o catálogo e varre pedidos travados.
 
-## Deploy na Railway
+## Deploy na Vercel
 
-1. Crie um projeto com um serviço **PostgreSQL** e um serviço a partir deste repositório. O `railway.json` já define build, migração antes de cada deploy (`npm run db:migrate`) e start.
-2. No serviço do app, configure as variáveis do `.env.example`:
-   - `DATABASE_URL=${{Postgres.DATABASE_URL}}`
-   - `NEXT_PUBLIC_SITE_URL=https://injectproject.com` e `BETTER_AUTH_URL=https://injectproject.com` (antes do primeiro build: o valor entra no código compilado)
-   - `ASCENT_FAKE=false`, `ASCENT_API_KEY` (`asc_live_…`) e `ASCENT_WEBHOOK_SECRET`
-   - `LZT_USE_FIXTURES=false`, `LZT_API_TOKEN` e `LZT_BALANCE_ID`
-   - `BETTER_AUTH_SECRET`, `CREDENTIALS_KEY` e `CRON_SECRET` novos (não reutilize os de dev)
-3. Na Ascent, cadastre o webhook `https://injectproject.com/api/webhooks/ascent` com os eventos `charge.paid`, `charge.expired`, `charge.canceled`, `refund.completed` e `refund.failed`.
-4. Crie um serviço de cron na Railway (a cada 5 minutos) que rode:
-   ```bash
-   curl -fsS -X POST "https://injectproject.com/api/cron/sync" -H "Authorization: Bearer $CRON_SECRET"
-   ```
+O banco é o Supabase (projeto `inject`, região ca-central-1). As funções rodam em `yul1` (Montreal), ao lado do banco.
 
-O build não acessa o banco, então funciona sem a rede privada da Railway.
+1. Vercel → **Add New → Project** → importe `unknownb1llie/inject-project` (Next.js é detectado sozinho).
+2. **Environment Variables**: cole o conteúdo do `.env.vercel.local` (fica só na sua máquina) e troque `SENHA_DO_BANCO` pela senha do banco do Supabase.
+3. Deploy. Em produção, o build aplica as migrações pendentes antes do `next build` (`vercel.json`).
+4. **Domains**: adicione `injectproject.com` e aponte o DNS como a Vercel indicar.
+5. Na Ascent, o webhook é `https://injectproject.com/api/webhooks/ascent` com os eventos `charge.paid`, `charge.expired`, `charge.canceled`, `refund.completed` e `refund.failed`.
+
+O agendamento `sync-and-sweep` (`vercel.json`) chama `POST /api/cron/sync` a cada 15 minutos com `Authorization: Bearer $CRON_SECRET`, que a Vercel envia sozinha. O build não acessa o banco além das migrações.

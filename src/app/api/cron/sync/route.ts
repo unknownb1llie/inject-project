@@ -7,7 +7,7 @@ import { sweepStuckOrders } from "@/server/orders/sweep";
 
 export const maxDuration = 300;
 
-/** Called every 5 minutes by the Railway cron service: recover stuck orders, then refresh the catalog. */
+/** Called every 15 minutes by the Vercel schedule in vercel.json: recover stuck orders, then refresh the catalog. */
 export async function POST(request: Request): Promise<Response> {
   const env = serverEnv();
   if (!isAuthorizedCron(request.headers.get("authorization"), env.cronSecret)) {
