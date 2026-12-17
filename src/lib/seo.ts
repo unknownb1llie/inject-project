@@ -1,5 +1,5 @@
 export const SITE_NAME = "Inject";
-export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
+export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://injectproject.com").replace(/\/$/, "");
 
 export const COMPANY = {
   legalName: "INJECT PRO LTDA",

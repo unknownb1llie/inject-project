@@ -40,14 +40,14 @@ Os testes e o e2e usam `TEST_DATABASE_URL`, que é limpo a cada execução. Não
 1. Crie um projeto com um serviço **PostgreSQL** e um serviço a partir deste repositório. O `railway.json` já define build, migração antes de cada deploy (`npm run db:migrate`) e start.
 2. No serviço do app, configure as variáveis do `.env.example`:
    - `DATABASE_URL=${{Postgres.DATABASE_URL}}`
-   - `NEXT_PUBLIC_SITE_URL` e `BETTER_AUTH_URL` com o domínio final (https://…)
+   - `NEXT_PUBLIC_SITE_URL=https://injectproject.com` e `BETTER_AUTH_URL=https://injectproject.com` (antes do primeiro build: o valor entra no código compilado)
    - `ASCENT_FAKE=false`, `ASCENT_API_KEY` (`asc_live_…`) e `ASCENT_WEBHOOK_SECRET`
    - `LZT_USE_FIXTURES=false`, `LZT_API_TOKEN` e `LZT_BALANCE_ID`
    - `BETTER_AUTH_SECRET`, `CREDENTIALS_KEY` e `CRON_SECRET` novos (não reutilize os de dev)
-3. Na Ascent, cadastre o webhook `https://SEU_DOMINIO/api/webhooks/ascent` com os eventos `charge.paid`, `charge.expired`, `charge.canceled`, `refund.completed` e `refund.failed`.
+3. Na Ascent, cadastre o webhook `https://injectproject.com/api/webhooks/ascent` com os eventos `charge.paid`, `charge.expired`, `charge.canceled`, `refund.completed` e `refund.failed`.
 4. Crie um serviço de cron na Railway (a cada 5 minutos) que rode:
    ```bash
-   curl -fsS -X POST "https://SEU_DOMINIO/api/cron/sync" -H "Authorization: Bearer $CRON_SECRET"
+   curl -fsS -X POST "https://injectproject.com/api/cron/sync" -H "Authorization: Bearer $CRON_SECRET"
    ```
 
 O build não acessa o banco, então funciona sem a rede privada da Railway.
