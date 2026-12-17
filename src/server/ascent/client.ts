@@ -44,6 +44,8 @@ const eventSchema = z.looseObject({
   data: z.looseObject({
     object: z.looseObject({
       id: z.string(),
+      object: z.string().nullish(),
+      charge_id: z.string().nullish(),
       external_id: z.string().nullish(),
       amount_cents: z.number().int().nullish(),
     }),
@@ -62,7 +64,9 @@ export type AscentEvent = {
 export function parseAscentEvent(rawBody: string): AscentEvent {
   const e = eventSchema.parse(JSON.parse(rawBody));
   const obj = e.data.object;
-  return { id: e.id, type: e.type, livemode: e.livemode, chargeId: obj.id, externalId: obj.external_id ?? null, amountCents: obj.amount_cents ?? null };
+  // Refund events carry the refund as the object and point at the charge via charge_id.
+  const chargeId = obj.object === "refund" && obj.charge_id ? obj.charge_id : obj.id;
+  return { id: e.id, type: e.type, livemode: e.livemode, chargeId, externalId: obj.external_id ?? null, amountCents: obj.amount_cents ?? null };
 }
 
 const toCharge = (raw: unknown): Charge => {

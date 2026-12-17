@@ -76,6 +76,13 @@ describe("parseAscentEvent", () => {
     expect(event).toEqual({ id: "evt_1", type: "charge.paid", livemode: false, chargeId: charge.id, externalId: "order-1", amountCents: 6590 });
   });
 
+  it("uses charge_id as the charge reference for refund events", () => {
+    const event = parseAscentEvent(
+      JSON.stringify({ id: "evt_2", type: "refund.completed", livemode: false, data: { object: { id: "ref_1", object: "refund", status: "completed", charge_id: charge.id, amount_cents: 6590 } } }),
+    );
+    expect(event.chargeId).toBe(charge.id);
+  });
+
   it("throws on a payload that is not an Ascent event", () => {
     expect(() => parseAscentEvent('{"hello":"world"}')).toThrow();
     expect(() => parseAscentEvent("not json")).toThrow();

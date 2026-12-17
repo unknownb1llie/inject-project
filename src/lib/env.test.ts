@@ -48,6 +48,11 @@ describe("parseServerEnv", () => {
     expect(() => parseServerEnv({ ...complete, CREDENTIALS_KEY: "c2hvcnQ=" })).toThrow(/CREDENTIALS_KEY/);
   });
 
+  it("derives live mode from the Ascent key prefix", () => {
+    expect(parseServerEnv(complete).ascent.liveMode).toBe(false);
+    expect(parseServerEnv({ ...complete, ASCENT_API_KEY: "asc_live_x" }).ascent.liveMode).toBe(true);
+  });
+
   it("does not require the LZT token when fixtures are on", () => {
     const { LZT_API_TOKEN: _t, ...rest } = complete;
     expect(() => parseServerEnv({ ...rest, LZT_USE_FIXTURES: "true" })).not.toThrow();
