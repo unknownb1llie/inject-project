@@ -6,7 +6,7 @@ import { useRef, type ReactNode } from "react";
 
 gsap.registerPlugin(useGSAP);
 
-/** Page-load entrance for the hero copy, in step with the blades converging. Children marked data-reveal animate in order. */
+/** Page-load entrance for the hero copy, in step with the butterfly swarm. Children marked data-reveal animate in order. */
 export function HeroReveal({ children, className }: { children: ReactNode; className?: string }) {
   const root = useRef<HTMLDivElement>(null);
 

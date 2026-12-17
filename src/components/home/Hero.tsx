@@ -20,7 +20,7 @@ export function Hero() {
         <h1 data-reveal className="text-[clamp(2.9rem,6.4vw,5.6rem)] font-semibold leading-[0.95]">
           Contas prontas{" "}
           <span className="inline-grid h-[0.78em] w-[1.15em] translate-y-[0.06em] place-items-center rounded-[0.22em] bg-pink align-baseline glow-pink">
-            <Image src="/brand/butterfly.png" alt="" width={64} height={48} className="h-[0.48em] w-auto brightness-0 invert" />
+            <Image src="/brand/mark.png" alt="" width={64} height={48} className="h-[0.48em] w-auto brightness-0 invert" />
           </span>{" "}
           pra jogar agora.
         </h1>
@@ -49,41 +49,41 @@ export function Hero() {
       </HeroReveal>
 
       <div className="card relative p-2">
-        <div className="stage relative h-[460px] overflow-hidden sm:h-[560px]">
-          <HeroScene />
+        <div className="relative h-[480px] overflow-hidden rounded-[var(--radius-inner)] bg-pink-deep sm:h-[580px]">
           <Image
-            src="/brand/agent.webp"
+            src="/brand/art.webp"
             alt="Agente da Inject"
-            width={800}
-            height={930}
+            fill
             priority
-            className="pointer-events-none absolute -right-6 bottom-0 h-[92%] w-auto object-contain [mask-composite:intersect] [mask-image:linear-gradient(to_right,transparent,black_35%),linear-gradient(to_top,transparent,black_18%)]"
+            sizes="(min-width: 1024px) 640px, 95vw"
+            className="object-cover object-[62%_18%]"
           />
-          <div className="absolute bottom-5 left-5 w-[260px] space-y-2.5 sm:bottom-8 sm:left-8 sm:w-[290px]">
-            <div className="card-inner flex items-center gap-3 bg-[#161616]/90 p-3.5 backdrop-blur-xl">
-              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-ok/15 text-ok">
-                <CheckIcon />
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium">PIX aprovado</p>
-                <p className="truncate text-xs text-mute">Conta Valorant · Ascendant 2</p>
-              </div>
-              <span className="text-sm font-semibold tabular-nums">R$ 168,90</span>
-            </div>
-            <div className="card-inner bg-[#161616]/90 p-3.5 backdrop-blur-xl">
-              <div className="flex items-center justify-between">
-                <p className="text-sm font-medium">Login entregue</p>
-                <span className="rounded-full bg-pink/15 px-2 py-0.5 text-[11px] font-medium text-pink-soft">agora</span>
-              </div>
-              <div className="mt-2.5 grid grid-cols-2 gap-2 text-xs">
-                <div className="rounded-xl bg-white/[0.04] px-3 py-2">
-                  <p className="text-mute">Login</p>
-                  <p className="mt-0.5 font-medium">ace_br•••</p>
+          <div aria-hidden className="absolute inset-0 bg-[linear-gradient(180deg,rgb(19_19_19/0)_35%,rgb(19_19_19/0.92)_100%),linear-gradient(90deg,rgb(19_19_19/0.55),transparent_45%)]" />
+          <HeroScene />
+
+          <div className="absolute inset-x-4 bottom-4 sm:inset-x-auto sm:bottom-6 sm:left-6 sm:w-[340px]">
+            <div className="rounded-[22px] bg-[#141414]/75 p-4 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.09),0_24px_60px_-20px_rgb(0_0_0/0.9)] backdrop-blur-xl">
+              <div className="flex items-end justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-xs text-mute">Pedido entregue</p>
+                  <p className="truncate text-[15px] font-medium">Valorant · Ascendant 2</p>
                 </div>
-                <div className="rounded-xl bg-white/[0.04] px-3 py-2">
-                  <p className="text-mute">Senha</p>
-                  <p className="mt-0.5 font-medium">••••••••</p>
+                <span className="shrink-0 whitespace-nowrap text-[15px] font-semibold tabular-nums">R$ 168,90</span>
+              </div>
+              <ol className="mt-4 grid grid-cols-3 gap-1.5 text-[11px]">
+                {["PIX aprovado", "Conta comprada", "Login entregue"].map((step, i) => (
+                  <li key={step} className="space-y-1.5">
+                    <span className={`block h-1 rounded-full ${i === 2 ? "bg-pink" : "bg-pink/45"}`} />
+                    <span className={i === 2 ? "text-bone" : "text-mute"}>{step}</span>
+                  </li>
+                ))}
+              </ol>
+              <div className="mt-4 flex items-center gap-2 rounded-2xl bg-black/35 py-1.5 pl-3.5 pr-1.5">
+                <div className="min-w-0 flex-1 text-sm">
+                  <span className="text-mute">Login </span>
+                  <span className="font-mono">ace_br•••••</span>
                 </div>
+                <span className="rounded-full bg-pink px-3.5 py-1.5 text-xs font-medium text-white">Copiar</span>
               </div>
             </div>
           </div>

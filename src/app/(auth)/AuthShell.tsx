@@ -23,7 +23,7 @@ export function AuthShell({ title, lead, switchText, switchLabel, switchHref, se
     <div className="mx-auto max-w-[1100px] px-3 pt-6 sm:px-4">
       <div className="card grid gap-2 p-2 md:grid-cols-[1fr_1.1fr]">
         <div className="stage relative hidden min-h-[560px] overflow-hidden md:block">
-          <Image src="/brand/agent.webp" alt="" fill sizes="520px" loading="eager" className="object-cover object-top [mask-image:linear-gradient(to_top,transparent,black_35%)]" />
+          <Image src="/brand/art.webp" alt="" fill sizes="520px" loading="eager" className="object-cover object-top [mask-image:linear-gradient(to_top,transparent,black_35%)]" />
           <p className="absolute bottom-8 left-8 right-8 text-3xl font-semibold leading-tight tracking-[-0.03em]">Sua próxima conta, entregue no painel.</p>
         </div>
         <div className="flex flex-col justify-center px-4 py-10 sm:px-10">

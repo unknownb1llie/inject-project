@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-/** WebGL blades behind the hero. Loads three.js lazily, pauses offscreen, static under reduced motion. */
+/** WebGL butterflies over the hero art. Loads three.js lazily, pauses offscreen, static under reduced motion. */
 export function HeroScene() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [ready, setReady] = useState(false);
@@ -14,12 +14,12 @@ export function HeroScene() {
     let cleanup = () => {};
 
     (async () => {
-      const [{ createBladeScene }, { gsap }] = await Promise.all([import("./blade-scene"), import("gsap")]);
+      const [{ createButterflyScene }, { gsap }] = await Promise.all([import("./butterfly-scene"), import("gsap")]);
       if (disposed) return;
 
       let scene;
       try {
-        scene = createBladeScene(canvas, "/brand/butterfly.png");
+        scene = createButterflyScene(canvas, "/brand/mark.png");
       } catch (error) {
         console.warn("[hero] WebGL unavailable, keeping static hero", error);
         return;
@@ -30,10 +30,10 @@ export function HeroScene() {
         scene.renderOnce();
         setReady(true);
       } else {
-        // The one orchestrated moment: blades converge from deep space onto their orbit.
-        for (const b of scene.blades) {
-          b.mesh.position.set(b.home.x * 3.2, b.home.y * 3.2, b.home.z - 18);
-          gsap.to(b.mesh.position, { x: b.home.x, y: b.home.y, z: b.home.z, duration: 1.8, ease: "expo.out", delay: 0.15 + Math.random() * 0.35 });
+        // The one orchestrated moment: the swarm bursts up from below the card.
+        for (const f of scene.flyers) {
+          f.sprite.position.set(f.home.x * 0.3, -9, f.home.z);
+          gsap.to(f.sprite.position, { x: f.home.x, y: f.home.y, duration: 2.2, ease: "expo.out", delay: 0.1 + Math.random() * 0.5 });
         }
         scene.start();
         setReady(true);
@@ -60,7 +60,7 @@ export function HeroScene() {
         document.removeEventListener("visibilitychange", onVisibility);
         resizeObserver.disconnect();
         visibility.disconnect();
-        gsap.killTweensOf(scene.blades.map((b) => b.mesh.position));
+        gsap.killTweensOf(scene.flyers.map((f) => f.sprite.position));
         scene.dispose();
       };
     })();
