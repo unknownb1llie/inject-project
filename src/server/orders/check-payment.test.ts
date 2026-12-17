@@ -13,7 +13,7 @@ async function status(id: string) {
 }
 
 async function place(deps: ReturnType<typeof testDeps>) {
-  const result = await createOrder(deps, "user_a", 1);
+  const result = await createOrder(deps, { userId: "user_a" }, 1);
   if (!result.ok) throw new Error(result.reason);
   return { orderId: result.orderId, chargeId: (await status(result.orderId)).chargeId ?? "" };
 }
@@ -31,7 +31,7 @@ describe("checkPayment", () => {
     const { orderId, chargeId } = await place(deps);
     await deps.ascent.simulate(chargeId, "paid");
 
-    expect(await checkPayment(deps, "user_a", orderId)).toEqual({ action: "fulfill", orderId });
+    expect(await checkPayment(deps, { userId: "user_a", token: null }, orderId)).toEqual({ action: "fulfill", orderId });
     expect((await status(orderId)).status).toBe("paid");
   });
 
@@ -40,14 +40,14 @@ describe("checkPayment", () => {
     const { orderId, chargeId } = await place(deps);
     await deps.ascent.simulate(chargeId, "paid");
 
-    const outcomes = await Promise.all([checkPayment(deps, "user_a", orderId), checkPayment(deps, "user_a", orderId)]);
+    const outcomes = await Promise.all([checkPayment(deps, { userId: "user_a", token: null }, orderId), checkPayment(deps, { userId: "user_a", token: null }, orderId)]);
     expect(outcomes.filter((o) => o.action === "fulfill")).toHaveLength(1);
   });
 
   it("does nothing while the charge is still pending", async () => {
     const deps = testDeps();
     const { orderId } = await place(deps);
-    expect(await checkPayment(deps, "user_a", orderId)).toEqual({ action: "none" });
+    expect(await checkPayment(deps, { userId: "user_a", token: null }, orderId)).toEqual({ action: "none" });
     expect((await status(orderId)).status).toBe("pending_payment");
   });
 
@@ -55,7 +55,7 @@ describe("checkPayment", () => {
     const deps = testDeps();
     const { orderId, chargeId } = await place(deps);
     await deps.ascent.simulate(chargeId, "paid");
-    expect(await checkPayment(deps, "user_b", orderId)).toEqual({ action: "none" });
+    expect(await checkPayment(deps, { userId: "user_b", token: null }, orderId)).toEqual({ action: "none" });
     expect((await status(orderId)).status).toBe("pending_payment");
   });
 });

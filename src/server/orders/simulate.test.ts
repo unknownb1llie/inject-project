@@ -22,30 +22,30 @@ beforeEach(async () => {
 describe("simulatePayment", () => {
   it("pays the owner's pending order through the regular event path", async () => {
     const deps = testDeps();
-    const created = await createOrder(deps, "user_a", 1);
+    const created = await createOrder(deps, { userId: "user_a" }, 1);
     if (!created.ok) throw new Error(created.reason);
-    expect(await simulatePayment(deps, "user_a", created.orderId)).toEqual({ action: "fulfill", orderId: created.orderId });
+    expect(await simulatePayment(deps, { userId: "user_a", token: null }, created.orderId)).toEqual({ action: "fulfill", orderId: created.orderId });
     expect(await status(created.orderId)).toBe("paid");
   });
 
   it("refuses an order that belongs to someone else", async () => {
     const deps = testDeps();
-    const created = await createOrder(deps, "user_a", 1);
+    const created = await createOrder(deps, { userId: "user_a" }, 1);
     if (!created.ok) throw new Error(created.reason);
-    expect(await simulatePayment(deps, "user_b", created.orderId)).toBeNull();
+    expect(await simulatePayment(deps, { userId: "user_b", token: null }, created.orderId)).toBeNull();
     expect(await status(created.orderId)).toBe("pending_payment");
   });
 
   it("does nothing for an order that is not awaiting payment", async () => {
     const deps = testDeps();
-    const created = await createOrder(deps, "user_a", 1);
+    const created = await createOrder(deps, { userId: "user_a" }, 1);
     if (!created.ok) throw new Error(created.reason);
-    await simulatePayment(deps, "user_a", created.orderId);
-    expect(await simulatePayment(deps, "user_a", created.orderId)).toBeNull();
+    await simulatePayment(deps, { userId: "user_a", token: null }, created.orderId);
+    expect(await simulatePayment(deps, { userId: "user_a", token: null }, created.orderId)).toBeNull();
   });
 
   it("never runs in live mode", async () => {
     const deps = testDeps({ liveMode: true });
-    await expect(simulatePayment(deps, "user_a", "00000000-0000-4000-8000-000000000000")).rejects.toThrow(/live/);
+    await expect(simulatePayment(deps, { userId: "user_a", token: null }, "00000000-0000-4000-8000-000000000000")).rejects.toThrow(/live/);
   });
 });

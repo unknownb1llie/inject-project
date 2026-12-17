@@ -1,4 +1,4 @@
-import type { orderStatusEnum } from "@/server/db/schema";
+import type { OrderKind, orderStatusEnum } from "@/server/db/schema";
 
 export type OrderStatus = (typeof orderStatusEnum.enumValues)[number];
 export type StatusTone = "wait" | "work" | "ok" | "off" | "alert";
@@ -25,3 +25,14 @@ export const TONE_CLASS: Record<StatusTone, string> = {
 
 /** Statuses after which the checkout page stops polling. Expired/canceled are not final: a late PIX still gets paid or refunded. */
 export const FINAL_STATUSES: ReadonlySet<OrderStatus> = new Set(["delivered", "refunded", "needs_attention"]);
+
+const GIFT_CARD_LABEL: Partial<Record<OrderStatus, string>> = {
+  paid: "Pago, enviando os VP",
+  delivered: "VP enviados",
+  refunding: "Devolvendo o PIX",
+};
+
+/** Status label for an order; gift cards are delivered by hand, so "paid" means something else. */
+export function statusLabel(status: OrderStatus, kind: OrderKind): string {
+  return (kind === "gift_card" ? GIFT_CARD_LABEL[status] : undefined) ?? ORDER_STATUS[status].label;
+}

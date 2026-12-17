@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import {
   bigint,
   boolean,
+  check,
   index,
   integer,
   jsonb,
@@ -112,16 +113,25 @@ export type OrderStatus = (typeof orderStatusEnum.enumValues)[number];
 /** Statuses that hold a listing so nobody else can buy it. */
 export const ACTIVE_ORDER_STATUSES = ["pending_payment", "paid", "purchasing", "delivered"] as const;
 
+export const orderKindEnum = pgEnum("order_kind", ["account", "gift_card"]);
+export type OrderKind = (typeof orderKindEnum.enumValues)[number];
+
 export const orders = pgTable(
   "orders",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    userId: text("user_id")
-      .notNull()
-      .references(() => user.id, { onDelete: "restrict" }),
-    listingId: bigint("listing_id", { mode: "number" })
-      .notNull()
-      .references(() => listings.itemId, { onDelete: "restrict" }),
+    kind: orderKindEnum("kind").notNull().default("account"),
+    // Either a signed-in user or a guest (name + email) places the order.
+    userId: text("user_id").references(() => user.id, { onDelete: "restrict" }),
+    guestName: text("guest_name"),
+    guestEmail: text("guest_email"),
+    /** SHA-256 of the secret kept in the guest's cookie; the only way a guest reaches the order. */
+    accessTokenHash: text("access_token_hash").unique(),
+    // account orders point at a listing, gift card orders at a VP package.
+    listingId: bigint("listing_id", { mode: "number" }).references(() => listings.itemId, { onDelete: "restrict" }),
+    giftCardVp: integer("gift_card_vp"),
+    /** Riot ID (Name#TAG) that receives a VP top-up. */
+    riotId: text("riot_id"),
     game: gameEnum("game").notNull(),
     title: text("title").notNull(),
     priceCents: integer("price_cents").notNull(),
@@ -140,6 +150,12 @@ export const orders = pgTable(
   (t) => [
     index("orders_user_created_idx").on(t.userId, t.createdAt),
     index("orders_status_updated_idx").on(t.status, t.updatedAt),
+    index("orders_guest_email_idx").on(t.guestEmail),
+    check("orders_buyer", sql`${t.userId} is not null or (${t.guestEmail} is not null and ${t.guestName} is not null)`),
+    check(
+      "orders_item",
+      sql`(${t.kind} = 'account' and ${t.listingId} is not null) or (${t.kind} = 'gift_card' and ${t.giftCardVp} is not null and ${t.riotId} is not null)`,
+    ),
     uniqueIndex("orders_active_listing")
       .on(t.listingId)
       .where(sql`${t.status} in ('pending_payment', 'paid', 'purchasing', 'delivered')`),

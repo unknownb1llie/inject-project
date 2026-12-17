@@ -14,14 +14,16 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 /** Buys the account on LZT for a paid order. Only the caller that claims the order buys. */
 export async function fulfillOrder(deps: OrderDeps, orderId: string): Promise<void> {
   const { db } = deps;
-  if (!(await transition(db, orderId, ["paid"], "purchasing", deps.now()))) return;
-
+  // Gift cards are delivered by hand: they stay paid until someone sends the code.
   const [order] = await db.select().from(orders).where(eq(orders.id, orderId));
+  if (order?.kind !== "account" || order.listingId === null) return;
+  const listingId = order.listingId;
+  if (!(await transition(db, orderId, ["paid"], "purchasing", deps.now()))) return;
   let costCents = order.costCents;
   let repriced = false;
 
   for (let attempt = 1; attempt <= deps.maxBuyAttempts; attempt++) {
-    const result = await deps.lzt.fastBuy(order.listingId, costCents / 100);
+    const result = await deps.lzt.fastBuy(listingId, costCents / 100);
 
     if (result.kind === "ok") {
       const creds: DeliveredCredentials = { login: result.login, password: result.password, ...(result.email ? { email: result.email } : {}) };
@@ -29,7 +31,7 @@ export async function fulfillOrder(deps: OrderDeps, orderId: string): Promise<vo
       await db.transaction(async (tx) => {
         await tx.insert(orderCredentials).values({ orderId, ...sealed });
         await transition(tx, orderId, ["purchasing"], "delivered", deps.now(), { deliveredAt: deps.now() });
-        await tx.update(listings).set({ available: false }).where(eq(listings.itemId, order.listingId));
+        await tx.update(listings).set({ available: false }).where(eq(listings.itemId, listingId));
       });
       return;
     }
@@ -41,7 +43,7 @@ export async function fulfillOrder(deps: OrderDeps, orderId: string): Promise<vo
 
     if (result.kind === "error") {
       // LZT may or may not have charged us: a human must check before money moves.
-      console.error("[fulfill] LZT purchase error — needs attention", { orderId, listingId: order.listingId, message: result.message });
+      console.error("[fulfill] LZT purchase error — needs attention", { orderId, listingId, message: result.message });
       await transition(db, orderId, ["purchasing"], "needs_attention", deps.now(), { failureReason: `lzt_error: ${result.message}`.slice(0, 500) });
       return;
     }
@@ -49,7 +51,7 @@ export async function fulfillOrder(deps: OrderDeps, orderId: string): Promise<vo
     // The BRL cost follows the exchange rate while the PIX is open: buy at the new cost once if the margin holds.
     if (result.kind === "price_changed" && !repriced) {
       repriced = true;
-      const newCost = await currentCost(deps, order);
+      const newCost = await currentCost(deps, order, listingId);
       if (newCost !== null && coversCost(order.priceCents, newCost, deps.pricing.margins[order.game])) {
         costCents = newCost;
         await db.update(orders).set({ costCents, updatedAt: deps.now() }).where(eq(orders.id, orderId));
@@ -58,21 +60,21 @@ export async function fulfillOrder(deps: OrderDeps, orderId: string): Promise<vo
     }
 
     // sold, price_changed, no_balance: nothing was bought, give the money back.
-    if (result.kind === "no_balance") console.error("[fulfill] LZT balance too low — top up", { orderId, listingId: order.listingId });
-    await db.update(listings).set({ available: false }).where(eq(listings.itemId, order.listingId));
+    if (result.kind === "no_balance") console.error("[fulfill] LZT balance too low — top up", { orderId, listingId });
+    await db.update(listings).set({ available: false }).where(eq(listings.itemId, listingId));
     await transition(db, orderId, ["purchasing"], "refunding", deps.now(), { failureReason: `${result.kind}: ${result.message}`.slice(0, 500) });
     await refundOrder(deps, orderId);
     return;
   }
 
-  console.error("[fulfill] LZT kept asking to retry — needs attention", { orderId, listingId: order.listingId });
+  console.error("[fulfill] LZT kept asking to retry — needs attention", { orderId, listingId });
   await transition(db, orderId, ["purchasing"], "needs_attention", deps.now(), { failureReason: "lzt_retry_exhausted" });
 }
 
 /** The live LZT cost of the order's account, or null when it can no longer be bought. */
-async function currentCost(deps: OrderDeps, order: typeof orders.$inferSelect): Promise<number | null> {
+async function currentCost(deps: OrderDeps, order: typeof orders.$inferSelect, listingId: number): Promise<number | null> {
   try {
-    const item = await deps.lzt.getItem(order.listingId);
+    const item = await deps.lzt.getItem(listingId);
     const fresh = item ? mapItem(order.game, item, { margin: deps.pricing.margins[order.game], maxPriceCents: deps.pricing.maxPriceCents }) : null;
     return fresh?.costCents ?? null;
   } catch (error) {

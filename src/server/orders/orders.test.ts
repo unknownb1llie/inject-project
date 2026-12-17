@@ -6,7 +6,7 @@ import { db } from "@/server/db/client";
 import { listings, orders } from "@/server/db/schema";
 import { createOrder } from "./create";
 import { fulfillOrder } from "./fulfill";
-import { getCredentialsForUser, getOrderForUser, listOrdersForUser } from "./queries";
+import { getCredentials, getOrder, listOrdersForUser } from "./queries";
 import { sweepStuckOrders } from "./sweep";
 import { handleAscentEvent } from "./webhook";
 
@@ -16,7 +16,7 @@ async function orderRow(id: string) {
 }
 
 async function placeOrder(deps: ReturnType<typeof testDeps>, userId = "user_a", listingId = 1) {
-  const result = await createOrder(deps, userId, listingId);
+  const result = await createOrder(deps, { userId }, listingId);
   if (!result.ok) throw new Error(`createOrder failed: ${result.reason}`);
   return { orderId: result.orderId, chargeId: (await orderRow(result.orderId)).ascentChargeId ?? "" };
 }
@@ -41,7 +41,7 @@ describe("createOrder", () => {
 
   it("lets only one of two simultaneous buyers reserve the same listing", async () => {
     const deps = testDeps();
-    const results = await Promise.all([createOrder(deps, "user_a", 1), createOrder(deps, "user_b", 1)]);
+    const results = await Promise.all([createOrder(deps, { userId: "user_a" }, 1), createOrder(deps, { userId: "user_b" }, 1)]);
     expect(results.filter((r) => r.ok)).toHaveLength(1);
     expect(results.find((r) => !r.ok)).toEqual({ ok: false, reason: "listing_reserved" });
   });
@@ -49,7 +49,7 @@ describe("createOrder", () => {
   it("refuses and reprices when the LZT price went up", async () => {
     const deps = testDeps();
     deps.lzt.items.set(1, lztItem(1, 60));
-    expect(await createOrder(deps, "user_a", 1)).toEqual({ ok: false, reason: "price_changed", newPriceCents: 7890 });
+    expect(await createOrder(deps, { userId: "user_a" }, 1)).toEqual({ ok: false, reason: "price_changed", newPriceCents: 7890 });
     const [listing] = await db().select().from(listings).where(eq(listings.itemId, 1));
     expect(listing.costCents).toBe(6000);
     expect(listing.priceCents).toBe(7890);
@@ -73,7 +73,7 @@ describe("createOrder", () => {
   it("marks the listing unavailable when LZT no longer sells it", async () => {
     const deps = testDeps();
     deps.lzt.items.set(1, null);
-    expect(await createOrder(deps, "user_a", 1)).toEqual({ ok: false, reason: "unavailable" });
+    expect(await createOrder(deps, { userId: "user_a" }, 1)).toEqual({ ok: false, reason: "unavailable" });
     const [listing] = await db().select().from(listings).where(eq(listings.itemId, 1));
     expect(listing.available).toBe(false);
   });
@@ -81,21 +81,21 @@ describe("createOrder", () => {
   it("keeps at most 3 open PIX per user by canceling the oldest one, releasing its account", async () => {
     const deps = testDeps();
     for (const id of [10, 11, 12, 13]) await createTestListing(id, { costCents: 5000, priceCents: 6590 });
-    const first = await createOrder(deps, "user_a", 10);
-    for (const id of [11, 12]) expect((await createOrder(deps, "user_a", id)).ok).toBe(true);
+    const first = await createOrder(deps, { userId: "user_a" }, 10);
+    for (const id of [11, 12]) expect((await createOrder(deps, { userId: "user_a" }, id)).ok).toBe(true);
 
-    expect((await createOrder(deps, "user_a", 13)).ok).toBe(true);
+    expect((await createOrder(deps, { userId: "user_a" }, 13)).ok).toBe(true);
 
     if (!first.ok) throw new Error("first order failed");
     expect(await orderRow(first.orderId)).toMatchObject({ status: "canceled", failureReason: "replaced_by_newer_order" });
-    expect((await createOrder(deps, "user_b", 10)).ok).toBe(true);
+    expect((await createOrder(deps, { userId: "user_b" }, 10)).ok).toBe(true);
   });
 
   it("releases the listing when the charge cannot be created", async () => {
     const deps = testDeps();
     deps.ascent.failNextCharge = true;
-    expect(await createOrder(deps, "user_a", 1)).toEqual({ ok: false, reason: "payment_unavailable" });
-    expect((await createOrder(deps, "user_b", 1)).ok).toBe(true);
+    expect(await createOrder(deps, { userId: "user_a" }, 1)).toEqual({ ok: false, reason: "payment_unavailable" });
+    expect((await createOrder(deps, { userId: "user_b" }, 1)).ok).toBe(true);
   });
 });
 
@@ -107,7 +107,7 @@ describe("handleAscentEvent + fulfillOrder", () => {
     expect(outcome).toEqual({ action: "fulfill", orderId });
     await fulfillOrder(deps, orderId);
     expect(await orderRow(orderId)).toMatchObject({ status: "delivered" });
-    expect(await getCredentialsForUser(deps, "user_a", orderId)).toEqual({ login: "login_1", password: "pw_1" });
+    expect(await getCredentials(deps, { userId: "user_a", token: null }, orderId)).toEqual({ login: "login_1", password: "pw_1" });
     const [listing] = await db().select().from(listings).where(eq(listings.itemId, 1));
     expect(listing.available).toBe(false);
   });
@@ -223,20 +223,20 @@ describe("order queries", () => {
     const { orderId, chargeId } = await placeOrder(deps, "user_a");
     await handleAscentEvent(deps, event("charge.paid", chargeId));
     await fulfillOrder(deps, orderId);
-    expect(await getOrderForUser(db(), "user_b", orderId)).toBeNull();
-    expect(await getCredentialsForUser(deps, "user_b", orderId)).toBeNull();
+    expect(await getOrder(db(), { userId: "user_b", token: null }, orderId)).toBeNull();
+    expect(await getCredentials(deps, { userId: "user_b", token: null }, orderId)).toBeNull();
     expect(await listOrdersForUser(db(), "user_b")).toHaveLength(0);
-    expect(await getOrderForUser(db(), "user_a", orderId)).toMatchObject({ id: orderId, status: "delivered" });
+    expect(await getOrder(db(), { userId: "user_a", token: null }, orderId)).toMatchObject({ id: orderId, status: "delivered" });
   });
 
   it("returns null for ids that are not uuids", async () => {
-    expect(await getOrderForUser(db(), "user_a", "../etc")).toBeNull();
+    expect(await getOrder(db(), { userId: "user_a", token: null }, "../etc")).toBeNull();
   });
 
   it("does not expose credentials before delivery", async () => {
     const deps = testDeps();
     const { orderId } = await placeOrder(deps);
-    expect(await getCredentialsForUser(deps, "user_a", orderId)).toBeNull();
+    expect(await getCredentials(deps, { userId: "user_a", token: null }, orderId)).toBeNull();
   });
 });
 

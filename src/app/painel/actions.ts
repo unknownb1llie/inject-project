@@ -1,18 +1,16 @@
 "use server";
 
-import { getSessionUser } from "@/server/auth";
 import { orderDeps } from "@/server/deps";
 import type { DeliveredCredentials } from "@/server/orders/fulfill";
-import { getCredentialsForUser } from "@/server/orders/queries";
+import { readOrderAccess } from "@/server/order-access";
+import { getCredentials } from "@/server/orders/queries";
 
 export type RevealResult = { ok: true; credentials: DeliveredCredentials } | { ok: false; error: string };
 
-/** Decrypts a delivered order's login for its owner only. */
+/** Decrypts a delivered order's login for its owner or the guest who bought it, and nobody else. */
 export async function revealCredentialsAction(orderId: string): Promise<RevealResult> {
-  const user = await getSessionUser();
-  if (!user) return { ok: false, error: "Sua sessão expirou. Entre de novo." };
   try {
-    const credentials = await getCredentialsForUser(orderDeps(), user.id, orderId);
+    const credentials = await getCredentials(orderDeps(), await readOrderAccess(orderId), orderId);
     if (!credentials) return { ok: false, error: "Login indisponível para esse pedido." };
     return { ok: true, credentials };
   } catch (error) {

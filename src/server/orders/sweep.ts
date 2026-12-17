@@ -41,8 +41,8 @@ export async function sweepStuckOrders(deps: OrderDeps): Promise<SweepReport> {
     }
   }
 
-  // 2. Paid but the post-webhook purchase never started.
-  const paid = await db.select({ id: orders.id }).from(orders).where(and(eq(orders.status, "paid"), lt(orders.updatedAt, ago(2))));
+  // 2. Paid but the post-webhook purchase never started (gift cards wait for manual delivery).
+  const paid = await db.select({ id: orders.id }).from(orders).where(and(eq(orders.status, "paid"), eq(orders.kind, "account"), lt(orders.updatedAt, ago(2))));
   for (const order of paid) {
     await fulfillOrder(deps, order.id);
     report.resumed++;

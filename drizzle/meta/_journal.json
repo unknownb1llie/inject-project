@@ -15,6 +15,20 @@
       "when": 1797509487329,
       "tag": "0001_listing_guarantee",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797516957281,
+      "tag": "0002_order_kinds_and_guests",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797517381555,
+      "tag": "0003_vp_topup_riot_id",
+      "breakpoints": true
     }
   ]
 }
