@@ -1,5 +1,6 @@
 import "server-only";
 import { nextCookies } from "better-auth/next-js";
+import { io } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
@@ -20,7 +21,10 @@ export type SessionUser = { id: string; name: string; email: string };
 
 /** Current user for this request, or null. Reads cookies: render it inside a Suspense boundary. */
 export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
-  const session = await auth().api.getSession({ headers: await headers() });
+  const requestHeaders = await headers();
+  // Better Auth reads the clock while checking the session: mark that as request-time IO.
+  await io();
+  const session = await auth().api.getSession({ headers: requestHeaders });
   if (!session) return null;
   return { id: session.user.id, name: session.user.name, email: session.user.email };
 });
