@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist } from "next/font/google";
+import { Suspense } from "react";
+import { RecentSales } from "@/components/site/RecentSales";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import "./globals.css";
@@ -23,10 +25,13 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           Pular para o conteúdo
         </a>
         <SiteHeader />
-        <main id="conteudo" className="pt-24">
+        <main id="conteudo" className="pt-[124px] md:pt-20">
           {children}
         </main>
         <SiteFooter />
+        <Suspense>
+          <RecentSales />
+        </Suspense>
       </body>
     </html>
   );

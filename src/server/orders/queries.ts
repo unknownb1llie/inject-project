@@ -1,8 +1,8 @@
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, gte, sql } from "drizzle-orm";
 import { z } from "zod";
 import { decrypt } from "@/server/crypto";
 import type { Db } from "@/server/db/client";
-import { orderCredentials, orders } from "@/server/db/schema";
+import { orderCredentials, orders, webhookEvents } from "@/server/db/schema";
 import type { OrderDeps } from "./deps";
 import type { DeliveredCredentials } from "./fulfill";
 
@@ -29,6 +29,28 @@ export async function getOrderForUser(db: Db, userId: string, orderId: string): 
   if (!isUuid(orderId)) return null;
   const [row] = await db.select(publicColumns).from(orders).where(and(eq(orders.id, orderId), eq(orders.userId, userId)));
   return row ?? null;
+}
+
+export type RecentSale = { game: OrderView["game"]; title: string; priceCents: number; soldAt: string };
+
+const SALES_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** Public social proof: real deliveries from the last week, with nothing that identifies the buyer. */
+export async function listRecentSales(db: Db, now: Date, limit: number): Promise<RecentSale[]> {
+  const rows = await db
+    .select({ game: orders.game, title: orders.title, priceCents: orders.priceCents, deliveredAt: orders.deliveredAt })
+    .from(orders)
+    .where(
+      and(
+        eq(orders.status, "delivered"),
+        gte(orders.deliveredAt, new Date(now.getTime() - SALES_WINDOW_MS)),
+        // Test-mode payments are recorded as sim_<chargeId>; they are not sales.
+        sql`not exists (select 1 from ${webhookEvents} where ${webhookEvents.eventId} = 'sim_' || ${orders.ascentChargeId})`,
+      ),
+    )
+    .orderBy(desc(orders.deliveredAt))
+    .limit(limit);
+  return rows.flatMap((r) => (r.deliveredAt ? [{ game: r.game, title: r.title, priceCents: r.priceCents, soldAt: r.deliveredAt.toISOString() }] : []));
 }
 
 export async function listOrdersForUser(db: Db, userId: string): Promise<OrderView[]> {
