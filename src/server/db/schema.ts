@@ -87,6 +87,7 @@ export const listings = pgTable(
     costCents: integer("cost_cents").notNull(),
     priceCents: integer("price_cents").notNull(),
     origin: text("origin").notNull(),
+    guaranteeHours: integer("guarantee_hours").notNull().default(0),
     /** Game-specific stats, shape defined by `ListingAttrs` in the LZT mappers. */
     attrs: jsonb("attrs").notNull(),
     available: boolean("available").notNull().default(true),
