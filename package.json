@@ -12,7 +12,8 @@
     "db:start": "node scripts/db.mjs start",
     "db:stop": "node scripts/db.mjs stop",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "tsx scripts/migrate.ts"
+    "db:migrate": "tsx scripts/migrate.ts",
+    "sync": "tsx scripts/sync.ts"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",

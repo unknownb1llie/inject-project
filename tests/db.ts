@@ -27,7 +27,7 @@ export async function createTestListing(
       costCents: overrides.costCents ?? 5000,
       priceCents: overrides.priceCents ?? 6590,
       origin: "personal",
-      attrs: { kind: "valorant", rank: 12, rankTitle: "Gold 1", level: 80, skins: 20, agents: 15, knives: 1, region: "BR", vp: 0, inventoryValue: 0, skinNames: [] },
+      attrs: { kind: "valorant", rank: 12, rankTitle: "Gold 1", rankType: "ranked", level: 80, skins: 20, agents: 15, knives: 1, region: "BR", vp: 0, inventoryValue: 0, skinIds: [] },
       available: overrides.available ?? true,
     });
   return itemId;

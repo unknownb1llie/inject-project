@@ -12,6 +12,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import type { ListingAttrs } from "@/server/lzt/mappers";
 
 /* ── Better Auth core tables (names/columns must match better-auth's model) ── */
 
@@ -88,8 +89,7 @@ export const listings = pgTable(
     priceCents: integer("price_cents").notNull(),
     origin: text("origin").notNull(),
     guaranteeHours: integer("guarantee_hours").notNull().default(0),
-    /** Game-specific stats, shape defined by `ListingAttrs` in the LZT mappers. */
-    attrs: jsonb("attrs").notNull(),
+    attrs: jsonb("attrs").$type<ListingAttrs>().notNull(),
     available: boolean("available").notNull().default(true),
     syncedAt: timestamp("synced_at", { withTimezone: true }).notNull().defaultNow(),
   },
