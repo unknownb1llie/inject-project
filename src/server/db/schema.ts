@@ -25,7 +25,7 @@ export const user = pgTable("user", {
   image: text("image"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-});
+}).enableRLS();
 
 export const session = pgTable(
   "session",
@@ -42,7 +42,7 @@ export const session = pgTable(
       .references(() => user.id, { onDelete: "cascade" }),
   },
   (t) => [index("session_user_id_idx").on(t.userId)],
-);
+).enableRLS();
 
 export const account = pgTable(
   "account",
@@ -64,7 +64,7 @@ export const account = pgTable(
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("account_user_id_idx").on(t.userId)],
-);
+).enableRLS();
 
 export const verification = pgTable("verification", {
   id: text("id").primaryKey(),
@@ -73,7 +73,7 @@ export const verification = pgTable("verification", {
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-});
+}).enableRLS();
 
 /* ── Store ── */
 
@@ -95,7 +95,7 @@ export const listings = pgTable(
     syncedAt: timestamp("synced_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("listings_game_available_price_idx").on(t.game, t.available, t.priceCents)],
-);
+).enableRLS();
 
 export const orderStatusEnum = pgEnum("order_status", [
   "pending_payment",
@@ -160,7 +160,7 @@ export const orders = pgTable(
       .on(t.listingId)
       .where(sql`${t.status} in ('pending_payment', 'paid', 'purchasing', 'delivered')`),
   ],
-);
+).enableRLS();
 
 export const orderCredentials = pgTable("order_credentials", {
   orderId: uuid("order_id")
@@ -170,10 +170,10 @@ export const orderCredentials = pgTable("order_credentials", {
   iv: text("iv").notNull(),
   tag: text("tag").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-});
+}).enableRLS();
 
 export const webhookEvents = pgTable("webhook_events", {
   eventId: text("event_id").primaryKey(),
   type: text("type").notNull(),
   receivedAt: timestamp("received_at", { withTimezone: true }).notNull().defaultNow(),
-});
+}).enableRLS();

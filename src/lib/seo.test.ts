@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import robots from "@/app/robots";
 import sitemap from "@/app/sitemap";
-import { absoluteUrl, jsonLdScript, pageOpenGraph } from "./seo";
+import { absoluteUrl, jsonLdScript, pageOpenGraph, SITE_URL } from "./seo";
 
 describe("absoluteUrl", () => {
   it("joins the site URL and a path", () => {
-    expect(absoluteUrl("/valorant")).toBe("http://localhost:3000/valorant");
-    expect(absoluteUrl("/")).toBe("http://localhost:3000/");
+    expect(absoluteUrl("/valorant")).toBe(`${SITE_URL}/valorant`);
+    expect(absoluteUrl("/")).toBe(`${SITE_URL}/`);
   });
 });
 
@@ -23,7 +23,7 @@ describe("robots", () => {
     const rules = Array.isArray(r.rules) ? r.rules[0] : r.rules;
     expect(rules.allow).toBe("/");
     expect(rules.disallow).toEqual(expect.arrayContaining(["/api/", "/checkout/", "/painel"]));
-    expect(r.sitemap).toBe("http://localhost:3000/sitemap.xml");
+    expect(r.sitemap).toBe(`${SITE_URL}/sitemap.xml`);
   });
 });
 
@@ -31,11 +31,11 @@ describe("sitemap", () => {
   it("lists the home, every game catalog and the Valorant Points page", () => {
     const urls = sitemap().map((e) => e.url);
     expect(urls).toEqual([
-      "http://localhost:3000/",
-      "http://localhost:3000/valorant",
-      "http://localhost:3000/steam",
-      "http://localhost:3000/fortnite",
-      "http://localhost:3000/valorant/gift-card",
+      `${SITE_URL}/`,
+      `${SITE_URL}/valorant`,
+      `${SITE_URL}/steam`,
+      `${SITE_URL}/fortnite`,
+      `${SITE_URL}/valorant/gift-card`,
     ]);
   });
 });
