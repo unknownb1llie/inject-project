@@ -8,7 +8,7 @@ import { ListingCard, ListingGridSkeleton } from "@/components/catalog/ListingCa
 import { buttonClass } from "@/components/ui/button";
 import { filterHref, parseListingFilters, type SearchParams } from "@/lib/catalog-filters";
 import { formatBRL, formatCount, GAME_NAME, GAMES, parseGame, type GameSlug } from "@/lib/format";
-import { cachedGameStats, cachedListings, cachedRegions, cachedSkinIndex } from "@/server/catalog/cached";
+import { cachedAgentIndex, cachedGameStats, cachedListings, cachedRegions, cachedSkinIndex } from "@/server/catalog/cached";
 
 type Props = { params: Promise<{ game: string }>; searchParams: Promise<SearchParams> };
 
@@ -63,10 +63,11 @@ async function GameHeader({ params }: Pick<Props, "params">) {
 async function Results({ params: routeParams, searchParams }: Props) {
   const [game, params] = await Promise.all([gameFrom(routeParams), searchParams]);
   const filters = parseListingFilters(game, params);
-  const [result, regions, skinIndex] = await Promise.all([
+  const [result, regions, skinIndex, agentIndex] = await Promise.all([
     cachedListings(game, filters),
     game === "valorant" ? cachedRegions(game) : Promise.resolve([]),
     game === "valorant" ? cachedSkinIndex() : Promise.resolve({}),
+    game === "valorant" ? cachedAgentIndex() : Promise.resolve({}),
   ]);
   const path = `/${game}`;
 
@@ -91,7 +92,7 @@ async function Results({ params: routeParams, searchParams }: Props) {
             </p>
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {result.items.map((listing) => (
-                <ListingCard key={listing.itemId} listing={listing} skinIndex={skinIndex} />
+                <ListingCard key={listing.itemId} listing={listing} skinIndex={skinIndex} agentIndex={agentIndex} />
               ))}
             </div>
             {result.pages > 1 && (

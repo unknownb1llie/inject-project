@@ -18,6 +18,9 @@ export type ValorantAttrs = {
   vp: number;
   inventoryValue: number;
   skinIds: string[];
+  /** Absent on listings synced before agents and buddies were stored. */
+  agentIds?: string[];
+  buddyIds?: string[];
 };
 
 export type SteamAttrs = {
@@ -62,6 +65,7 @@ export type NewListing = {
 export type MapConfig = { margin: number; maxPriceCents: number };
 
 const TOP = 24;
+const MAX_BUDDIES = 48;
 const RARITY_ORDER = ["mythic", "legendary", "dark", "icon", "marvel", "starwars", "dc", "gaminglegends", "epic", "superrare", "rare", "uncommon", "common"];
 
 function rarityRank(rarity: string): number {
@@ -85,6 +89,8 @@ function attrsFor(game: Game, item: LztItem): ListingAttrs {
         vp: item.riot_valorant_wallet_vp,
         inventoryValue: item.riot_valorant_inventory_value,
         skinIds: (item.valorantInventory?.WeaponSkins ?? []).slice(0, TOP),
+        agentIds: item.valorantInventory?.Agent ?? [],
+        buddyIds: (item.valorantInventory?.Buddy ?? []).slice(0, MAX_BUDDIES),
       };
     case "steam":
       return {

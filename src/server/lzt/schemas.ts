@@ -31,7 +31,7 @@ export const lztItemSchema = z.looseObject({
   riot_valorant_region: text,
   riot_valorant_wallet_vp: count,
   riot_valorant_inventory_value: count,
-  valorantInventory: z.looseObject({ WeaponSkins: phpList(z.string()) }).nullish(),
+  valorantInventory: z.looseObject({ WeaponSkins: phpList(z.string()), Agent: phpList(z.string()), Buddy: phpList(z.string()) }).nullish(),
 
   steam_game_count: count,
   steam_level: count,

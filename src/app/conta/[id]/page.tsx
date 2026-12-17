@@ -7,10 +7,10 @@ import { listingBadge, listingFacts } from "@/components/catalog/listing-facts";
 import { listingMedia } from "@/components/catalog/listing-media";
 import { buttonClass } from "@/components/ui/button";
 import { formatBRL, formatCount, GAME_NAME } from "@/lib/format";
-import { cachedSkinIndex } from "@/server/catalog/cached";
 import { getListing, type Listing } from "@/server/catalog/queries";
 import { db } from "@/server/db/client";
 import { BuyButton } from "./BuyButton";
+import { featuredAgentPortrait, ValorantShowcase } from "./ValorantShowcase";
 
 export const metadata: Metadata = { title: "Conta" };
 
@@ -45,16 +45,17 @@ async function Showcase({ listing }: { listing: Listing }) {
     );
   }
 
-  const valorant = attrs.kind === "valorant";
-  const media = listingMedia(attrs, valorant ? await cachedSkinIndex() : {}, SHOWCASE_LIMIT);
+  if (attrs.kind === "valorant") return <ValorantShowcase attrs={attrs} />;
+
+  const media = listingMedia(attrs, {}, SHOWCASE_LIMIT);
   if (media.length === 0) return <p className="text-mute">O vendedor não listou os itens dessa conta.</p>;
   return (
     <>
-      <ul className={`grid gap-2 ${valorant ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-3 sm:grid-cols-4"}`}>
+      <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">
         {media.map((m, i) => (
           <li key={`${m.src}-${i}`} className="card-inner overflow-hidden p-2">
-            <div className={`relative ${valorant ? "h-20" : "aspect-square overflow-hidden rounded-xl bg-black/25"}`}>
-              <Image src={m.src} alt="" fill sizes="200px" className={valorant ? "object-contain p-1" : "object-cover object-top"} />
+            <div className="relative aspect-square overflow-hidden rounded-xl bg-black/25">
+              <Image src={m.src} alt="" fill sizes="200px" className="object-cover object-top" />
             </div>
             <p className="mt-2 truncate px-1 text-xs text-bone/85">{m.alt}</p>
           </li>
@@ -73,15 +74,26 @@ async function ListingDetail({ params }: Props) {
   if (!listing) notFound();
 
   const facts = listingFacts(listing.attrs);
+  const portrait = listing.attrs.kind === "valorant" ? await featuredAgentPortrait(listing.attrs) : null;
   return (
     <div className="grid gap-3 lg:grid-cols-[1fr_400px] lg:items-start">
       <section aria-labelledby="itens" className="card p-2">
-        <div className="stage px-5 pb-6 pt-5 sm:px-6">
-          <div className="flex flex-wrap items-center gap-2">
+        <div className={`stage relative overflow-hidden px-5 pb-6 pt-5 sm:px-6 ${portrait ? "sm:min-h-[220px]" : ""}`}>
+          {portrait && (
+            <Image
+              src={portrait.src}
+              alt=""
+              width={560}
+              height={560}
+              priority
+              className="pointer-events-none absolute -right-28 -top-12 hidden h-[480px] w-auto object-contain opacity-95 [mask-image:linear-gradient(to_left,black_45%,transparent)] sm:block"
+            />
+          )}
+          <div className="relative flex flex-wrap items-center gap-2">
             <span className="rounded-full bg-black/45 px-3 py-1 text-xs font-medium text-white backdrop-blur-md">{GAME_NAME[listing.game]}</span>
             <span className="rounded-full bg-black/45 px-3 py-1 text-xs font-medium text-pink-soft backdrop-blur-md">{listingBadge(listing.attrs)}</span>
           </div>
-          <h1 className="mt-4 max-w-3xl text-[clamp(1.6rem,3vw,2.4rem)] font-semibold leading-[1.1] [overflow-wrap:anywhere]">{listing.title}</h1>
+          <h1 className={`relative mt-4 max-w-2xl ${portrait ? "sm:max-w-[62%]" : ""} text-[clamp(1.6rem,3vw,2.4rem)] font-semibold leading-[1.1] [overflow-wrap:anywhere]`}>{listing.title}</h1>
         </div>
         <div className="p-3 pt-5 sm:p-4">
           <h2 id="itens" className="mb-4 text-lg font-semibold">

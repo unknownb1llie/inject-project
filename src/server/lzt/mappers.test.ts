@@ -35,6 +35,12 @@ describe("mapItem", () => {
     }
   });
 
+  it("keeps the agents and buddies a valorant account owns", () => {
+    const raw = { ...valorant[0], valorantInventory: { WeaponSkins: [], Agent: ["agent-1", "agent-2"], Buddy: { 0: "buddy-1" } } };
+    const listing = mapItem("valorant", parse(raw), cfg);
+    expect(listing?.attrs).toMatchObject({ agentIds: ["agent-1", "agent-2"], buddyIds: ["buddy-1"] });
+  });
+
   it("maps a steam item with game count and top games by playtime", () => {
     const raw = steam[0];
     const listing = mapItem("steam", parse(raw), cfg);

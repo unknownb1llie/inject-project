@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowIcon } from "@/components/ui/ArrowChip";
 import { formatBRL, GAME_NAME } from "@/lib/format";
 import type { Listing } from "@/server/catalog/queries";
+import type { AgentInfo } from "@/server/catalog/valorant-assets";
 import type { SkinInfo } from "@/server/catalog/valorant-skins";
 import { listingBadge, listingFacts } from "./listing-facts";
 import { listingMedia, type MediaItem } from "./listing-media";
@@ -40,7 +41,42 @@ function Media({ listing, media }: { listing: Listing; media: MediaItem[] }) {
   );
 }
 
-export function ListingCard({ listing, skinIndex = {} }: { listing: Listing; skinIndex?: Record<string, SkinInfo> }) {
+const AGENT_FACES = 5;
+
+function AgentFaces({ ids, index }: { ids: string[]; index: Record<string, AgentInfo> }) {
+  const agents = ids.flatMap((id) => (index[id] ? [index[id]] : []));
+  if (agents.length === 0) return null;
+  const rest = agents.length - AGENT_FACES;
+  return (
+    <div className="absolute bottom-3 left-3 flex items-center">
+      {agents.slice(0, AGENT_FACES).map((agent, i) => (
+        <span
+          key={agent.name}
+          title={agent.name}
+          className="relative -ml-2 size-8 overflow-hidden rounded-full shadow-[0_0_0_2px_#1a1a1a] first:ml-0"
+          style={{ background: agent.color ?? "#2a2a2a", zIndex: AGENT_FACES - i }}
+        >
+          <Image src={agent.icon} alt={agent.name} fill sizes="32px" className="object-cover" />
+        </span>
+      ))}
+      {rest > 0 && (
+        <span className="-ml-2 grid h-8 min-w-8 place-items-center rounded-full bg-black/70 px-2 text-xs font-medium text-white shadow-[0_0_0_2px_#1a1a1a] backdrop-blur-md">
+          +{rest}
+        </span>
+      )}
+    </div>
+  );
+}
+
+export function ListingCard({
+  listing,
+  skinIndex = {},
+  agentIndex = {},
+}: {
+  listing: Listing;
+  skinIndex?: Record<string, SkinInfo>;
+  agentIndex?: Record<string, AgentInfo>;
+}) {
   const facts = listingFacts(listing.attrs);
   const media = listingMedia(listing.attrs, skinIndex, 4);
   return (
@@ -48,6 +84,7 @@ export function ListingCard({ listing, skinIndex = {} }: { listing: Listing; ski
       <div className="stage relative h-40 overflow-hidden">
         <Media listing={listing} media={media} />
         <span className="absolute left-3 top-3 rounded-full bg-black/55 px-3 py-1 text-xs font-medium text-white backdrop-blur-md">{GAME_NAME[listing.game]}</span>
+        {listing.attrs.kind === "valorant" && <AgentFaces ids={listing.attrs.agentIds ?? []} index={agentIndex} />}
       </div>
       <div className="flex flex-1 flex-col px-3 pb-2 pt-4">
         <span className="w-fit rounded-full bg-pink/12 px-2.5 py-1 text-xs font-medium text-pink-soft">{listingBadge(listing.attrs)}</span>
