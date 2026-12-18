@@ -2,6 +2,7 @@ import { and, asc, eq } from "drizzle-orm";
 import { getListing } from "@/server/catalog/queries";
 import { listings, orders } from "@/server/db/schema";
 import { mapItem } from "@/server/lzt/mappers";
+import type { Attribution } from "@/server/meta/attribution";
 import { coversCost } from "@/server/pricing";
 import { newAccessToken, type Buyer } from "./access";
 import { isUniqueViolation, type OrderDeps } from "./deps";
@@ -41,7 +42,7 @@ export async function attachCharge(deps: OrderDeps, orderId: string, amountCents
   }
 }
 
-export async function createOrder(deps: OrderDeps, buyer: Buyer, listingId: number): Promise<CreateOrderResult> {
+export async function createOrder(deps: OrderDeps, buyer: Buyer, listingId: number, attribution?: Attribution): Promise<CreateOrderResult> {
   const { db } = deps;
   const listing = await getListing(db, listingId);
   if (!listing) return { ok: false, reason: "not_found" };
@@ -77,7 +78,7 @@ export async function createOrder(deps: OrderDeps, buyer: Buyer, listingId: numb
   try {
     const [row] = await db
       .insert(orders)
-      .values({ ...values, kind: "account", listingId, game: listing.game, title: listing.title, priceCents: listing.priceCents, costCents: fresh.costCents })
+      .values({ ...values, ...attribution, kind: "account", listingId, game: listing.game, title: listing.title, priceCents: listing.priceCents, costCents: fresh.costCents })
       .returning({ id: orders.id });
     orderId = row.id;
   } catch (error) {

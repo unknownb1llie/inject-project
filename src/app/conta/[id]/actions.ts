@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { resolveBuyer, type GuestFields } from "@/server/buyer";
 import { orderDeps } from "@/server/deps";
+import { readAttribution } from "@/server/meta/read-attribution";
 import { rememberOrderAccess } from "@/server/order-access";
 import { createOrder, type CreateOrderResult } from "@/server/orders/create";
 
@@ -28,7 +29,7 @@ export async function buyAction(_prev: BuyState, formData: FormData): Promise<Bu
   const buyer = await resolveBuyer(formData);
   if (!buyer.ok) return { error: buyer.error, field: buyer.field, values: buyer.values };
 
-  const result = await createOrder(orderDeps(), buyer.buyer, parsed.data);
+  const result = await createOrder(orderDeps(), buyer.buyer, parsed.data, await readAttribution());
   if (!result.ok && result.reason === "price_changed") {
     // Refresh the page so the price shown above matches the one the next click will charge.
     updateTag("catalog");

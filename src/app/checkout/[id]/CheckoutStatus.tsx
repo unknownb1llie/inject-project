@@ -6,6 +6,7 @@ import { useEffect, useState, useTransition, type ReactNode } from "react";
 import { buttonClass } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/CopyButton";
 import { CredentialReveal } from "@/app/painel/CredentialReveal";
+import { trackOncePerOrder } from "@/lib/meta-pixel";
 import { FINAL_STATUSES, ORDER_STATUS, statusLabel, TONE_CLASS, type OrderStatus } from "@/lib/order-status";
 import type { OrderKind } from "@/server/db/schema";
 import { simulatePaymentAction } from "./actions";
@@ -23,6 +24,10 @@ type Props = {
   pixQr: string | null;
   expiresAt: string | null;
   canSimulate: boolean;
+  contentId: string;
+  priceCents: number;
+  /** False for simulated payments and for orders paid too long ago to count again. */
+  reportPurchase: boolean;
 };
 
 function useCountdown(expiresAt: string | null) {
@@ -67,6 +72,15 @@ function useOrderStatus(orderId: string, initial: OrderStatus) {
   return { status, offline };
 }
 
+function useOrderTracking(status: OrderStatus, { orderId, contentId, priceCents, reportPurchase }: Props) {
+  useEffect(() => {
+    const product = { contentId, priceCents };
+    if (status === "pending_payment") trackOncePerOrder("InitiateCheckout", orderId, product);
+    const paid = status === "paid" || status === "purchasing" || status === "delivered";
+    if (paid && reportPurchase) trackOncePerOrder("Purchase", orderId, product);
+  }, [status, orderId, contentId, priceCents, reportPurchase]);
+}
+
 function Panel({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="grid place-items-center gap-4 px-4 py-14 text-center">
@@ -76,8 +90,10 @@ function Panel({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-export function CheckoutStatus({ orderId, kind, guest, game, initialStatus, pixCopyPaste, pixQr, expiresAt, canSimulate }: Props) {
+export function CheckoutStatus(props: Props) {
+  const { orderId, kind, guest, game, initialStatus, pixCopyPaste, pixQr, expiresAt, canSimulate } = props;
   const { status, offline } = useOrderStatus(orderId, initialStatus);
+  useOrderTracking(status, props);
   const countdown = useCountdown(expiresAt);
   const [simulating, startSimulate] = useTransition();
   const meta = ORDER_STATUS[status];

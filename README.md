@@ -35,6 +35,12 @@ Os testes e o e2e usam `TEST_DATABASE_URL`, que é limpo a cada execução. Não
 3. Se a conta sumir ou mudar de preço no caminho, o PIX é devolvido automaticamente. Falhas inesperadas ficam como `needs_attention`.
 4. `POST /api/cron/sync` (Bearer `CRON_SECRET`) sincroniza o catálogo e varre pedidos travados.
 
+## Meta Pixel
+
+O pixel só carrega na produção da Vercel (`VERCEL_ENV=production`). `Purchase` sai do navegador e, pela Conversions API, do servidor, com o mesmo `event_id` (id do pedido), e a Meta descarta a repetição. O envio do servidor precisa de `META_CAPI_ACCESS_TOKEN` e de pagamentos reais (`asc_live_`); o que falhar é reenviado pelo cron por até 24 h.
+
+Para validar, preencha `META_CAPI_TEST_EVENT_CODE` com o código da aba Test events, refaça o deploy, teste e depois apague a variável.
+
 ## Deploy na Vercel
 
 O banco é o Supabase (projeto `inject`, região ca-central-1). As funções rodam em `yul1` (Montreal), ao lado do banco.

@@ -2,12 +2,13 @@ import { and, eq, isNotNull, lt } from "drizzle-orm";
 import { orders } from "@/server/db/schema";
 import type { OrderDeps } from "./deps";
 import { fulfillOrder, refundOrder } from "./fulfill";
+import { reportUnsentPurchases } from "./report-purchase";
 import { transition } from "./status";
 import { markPaid } from "./webhook";
 
 const MINUTE = 60_000;
 
-export type SweepReport = { reconciled: number; resumed: number; refundsRetried: number; parked: number };
+export type SweepReport = { reconciled: number; resumed: number; refundsRetried: number; parked: number; purchasesReported: number };
 
 /**
  * Safety net run by the cron: recovers from missed webhooks and from background work that died.
@@ -17,7 +18,7 @@ export async function sweepStuckOrders(deps: OrderDeps): Promise<SweepReport> {
   const { db } = deps;
   const now = deps.now();
   const ago = (minutes: number) => new Date(now.getTime() - minutes * MINUTE);
-  const report: SweepReport = { reconciled: 0, resumed: 0, refundsRetried: 0, parked: 0 };
+  const report: SweepReport = { reconciled: 0, resumed: 0, refundsRetried: 0, parked: 0, purchasesReported: 0 };
 
   // 1. PIX past validity: ask Ascent what really happened.
   const overdue = await db
@@ -63,6 +64,9 @@ export async function sweepStuckOrders(deps: OrderDeps): Promise<SweepReport> {
       report.parked++;
     }
   }
+
+  // 5. Sales Meta has not received yet.
+  report.purchasesReported = await reportUnsentPurchases(deps);
 
   return report;
 }

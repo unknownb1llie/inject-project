@@ -144,6 +144,12 @@ export const orders = pgTable(
     paidAt: timestamp("paid_at", { withTimezone: true }),
     deliveredAt: timestamp("delivered_at", { withTimezone: true }),
     failureReason: text("failure_reason"),
+    // Ad attribution captured at checkout; IP and user agent are erased once Meta has the purchase.
+    metaFbp: text("meta_fbp"),
+    metaFbc: text("meta_fbc"),
+    clientIp: text("client_ip"),
+    clientUserAgent: text("client_user_agent"),
+    metaPurchaseSentAt: timestamp("meta_purchase_sent_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },

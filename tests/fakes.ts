@@ -4,6 +4,7 @@ import { db } from "@/server/db/client";
 import type { FastBuyResult, LztClient } from "@/server/lzt/client";
 import valorant from "@/server/lzt/fixtures/valorant.json";
 import { lztItemSchema, type LztItem } from "@/server/lzt/schemas";
+import type { MetaClient, MetaPurchase } from "@/server/meta/client";
 import type { OrderDeps } from "@/server/orders/deps";
 
 export function lztItem(itemId: number, priceBrl = 50, overrides: Record<string, unknown> = {}): LztItem {
@@ -75,6 +76,23 @@ export function fakeAscent(): FakeAscent {
   return fake;
 }
 
+export type FakeMeta = MetaClient & { purchases: MetaPurchase[]; failNext: boolean };
+
+export function fakeMeta(): FakeMeta {
+  const fake: FakeMeta = {
+    purchases: [],
+    failNext: false,
+    async sendPurchase(purchase) {
+      if (fake.failNext) {
+        fake.failNext = false;
+        throw new Error("meta down");
+      }
+      fake.purchases.push(purchase);
+    },
+  };
+  return fake;
+}
+
 export function testDeps(
   overrides: Partial<Omit<OrderDeps, "lzt" | "ascent">> = {},
 ): OrderDeps & { lzt: FakeLzt; ascent: FakeAscent } {
@@ -82,6 +100,7 @@ export function testDeps(
     db: db(),
     lzt: fakeLzt(),
     ascent: fakeAscent(),
+    meta: null,
     credentialsKey: randomBytes(32),
     liveMode: false,
     pricing: { margins: { valorant: 0.3, steam: 0.3, fortnite: 0.3 }, maxPriceCents: 100000 },

@@ -5,6 +5,7 @@ import { z } from "zod";
 import { parseRiotId } from "@/lib/riot-id";
 import { resolveBuyer, type GuestFields } from "@/server/buyer";
 import { orderDeps } from "@/server/deps";
+import { readAttribution } from "@/server/meta/read-attribution";
 import { rememberOrderAccess } from "@/server/order-access";
 import { createGiftCardOrder } from "@/server/orders/create-gift-card";
 
@@ -32,7 +33,7 @@ export async function buyGiftCardAction(_prev: GiftCardState, formData: FormData
   const buyer = await resolveBuyer(formData);
   if (!buyer.ok) return { error: buyer.error, field: buyer.field, ...kept };
 
-  const result = await createGiftCardOrder(orderDeps(), buyer.buyer, vp.data, riotId.riotId);
+  const result = await createGiftCardOrder(orderDeps(), buyer.buyer, vp.data, riotId.riotId, await readAttribution());
   if (!result.ok) {
     return {
       error: result.reason === "not_found" ? "Esse pacote de VP não está disponível." : "O PIX está indisponível no momento. Tente de novo em alguns minutos.",

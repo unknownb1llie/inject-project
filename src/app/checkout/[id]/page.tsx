@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { formatBRL, GAME_NAME } from "@/lib/format";
+import { isRecentPurchase, orderContentId } from "@/lib/meta-pixel";
 import { serverEnv } from "@/lib/env";
 import { requireUser } from "@/server/auth";
 import { db } from "@/server/db/client";
@@ -35,6 +36,9 @@ async function Checkout({ params }: Props) {
         pixQr={order.pixQr}
         expiresAt={order.expiresAt?.toISOString() ?? null}
         canSimulate={serverEnv().ascent.fake}
+        contentId={orderContentId(order)}
+        priceCents={order.priceCents}
+        reportPurchase={!serverEnv().ascent.fake && isRecentPurchase(order.paidAt)}
       />
       <aside className="card space-y-4 p-5">
         <p className="text-sm text-mute">Resumo</p>

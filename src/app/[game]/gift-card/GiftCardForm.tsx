@@ -6,6 +6,7 @@ import { GuestFields } from "@/components/checkout/GuestFields";
 import { ArrowChip } from "@/components/ui/ArrowChip";
 import { buttonClass } from "@/components/ui/button";
 import { formatBRL, formatCount } from "@/lib/format";
+import { giftCardContentId, trackViewContent } from "@/lib/meta-pixel";
 import type { GiftCard } from "@/server/giftcards";
 import { buyGiftCardAction, type GiftCardState } from "./actions";
 import { RiotIdFields } from "./RiotIdFields";
@@ -15,6 +16,10 @@ const VP_ICON = "https://media.valorant-api.com/currencies/85ad13f7-3d1b-5128-9e
 export function GiftCardForm({ cards, signedIn }: { cards: readonly GiftCard[]; signedIn: boolean }) {
   const [state, action, pending] = useActionState<GiftCardState, FormData>(buyGiftCardAction, { error: null });
   const [vp, setVp] = useState<number | null>(null);
+  const choose = (card: GiftCard) => {
+    setVp(card.vp);
+    trackViewContent({ contentId: giftCardContentId(card.vp), priceCents: card.priceCents });
+  };
   const selected = cards.find((c) => c.vp === vp) ?? null;
 
   return (
@@ -29,7 +34,7 @@ export function GiftCardForm({ cards, signedIn }: { cards: readonly GiftCard[]; 
               key={card.vp}
               className="group relative flex cursor-pointer items-center gap-3 rounded-[var(--radius-inner)] bg-card-2 p-3.5 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.05)] transition-[box-shadow,background-color] duration-200 hover:bg-white/[0.06] has-[:checked]:bg-pink/10 has-[:checked]:shadow-[inset_0_0_0_1.5px_var(--color-pink)] has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-pink"
             >
-              <input type="radio" name="vp" value={card.vp} required defaultChecked={state.vp === card.vp} onChange={() => setVp(card.vp)} className="sr-only" />
+              <input type="radio" name="vp" value={card.vp} required defaultChecked={state.vp === card.vp} onChange={() => choose(card)} className="sr-only" />
               <Image src={VP_ICON} alt="" width={28} height={28} className="size-7 shrink-0" />
               <span className="min-w-0">
                 <span className="block font-semibold tabular-nums tracking-[-0.02em]">{formatCount(card.vp)} VP</span>

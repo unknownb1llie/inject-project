@@ -2,11 +2,14 @@ import type { AscentClient } from "@/server/ascent/client";
 import type { Db } from "@/server/db/client";
 import type { Game } from "@/server/db/schema";
 import type { LztClient } from "@/server/lzt/client";
+import type { MetaClient } from "@/server/meta/client";
 
 export type OrderDeps = {
   db: Db;
   lzt: LztClient;
   ascent: AscentClient;
+  /** null when sales are not reported to Meta (test mode or no token). */
+  meta: MetaClient | null;
   credentialsKey: Buffer;
   /** true when using an asc_live_ key; events from the other mode are ignored. */
   liveMode: boolean;

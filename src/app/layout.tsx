@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist } from "next/font/google";
 import { Suspense } from "react";
+import { MetaPixelNoScript, MetaPixelScript } from "@/components/analytics/MetaPixel";
 import { RecentSales } from "@/components/site/RecentSales";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { SiteHeader } from "@/components/site/SiteHeader";
@@ -47,6 +48,9 @@ export const viewport: Viewport = { themeColor: "#131313" };
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="pt-BR" className={geist.variable}>
+      <head>
+        <MetaPixelScript />
+      </head>
       <body className="min-h-dvh overflow-x-clip antialiased">
         <a href="#conteudo" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-pink focus:px-4 focus:py-2 focus:text-white">
           Pular para o conteúdo
@@ -57,6 +61,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         </main>
         <SiteFooter />
         <JsonLd data={ORGANIZATION} />
+        <MetaPixelNoScript />
         <Suspense>
           <RecentSales />
         </Suspense>

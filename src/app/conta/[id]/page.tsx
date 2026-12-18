@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { TrackViewContent } from "@/components/analytics/TrackViewContent";
 import { listingBadge, listingFacts } from "@/components/catalog/listing-facts";
 import { listingMedia } from "@/components/catalog/listing-media";
 import { buttonClass } from "@/components/ui/button";
@@ -79,6 +80,7 @@ async function ListingDetail({ params }: Props) {
   const portrait = listing.attrs.kind === "valorant" ? await featuredAgentPortrait(listing.attrs) : null;
   return (
     <div className="grid gap-3 lg:grid-cols-[1fr_400px] lg:items-start">
+      <TrackViewContent contentId={String(listing.itemId)} priceCents={listing.priceCents} />
       <section aria-labelledby="itens" className="card p-2">
         <div className={`stage relative overflow-hidden px-5 pb-6 pt-5 sm:px-6 ${portrait ? "sm:min-h-[220px]" : ""}`}>
           {portrait && (
